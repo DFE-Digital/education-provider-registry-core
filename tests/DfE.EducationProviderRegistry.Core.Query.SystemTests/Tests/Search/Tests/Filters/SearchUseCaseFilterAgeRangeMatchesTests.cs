@@ -4,11 +4,11 @@ using DfE.EducationProviderRegistry.Core.Query.SystemTests.Tests.Search.Request;
 
 namespace DfE.EducationProviderRegistry.Core.Query.SystemTests.Tests.Search.Tests.Filters;
 
-public sealed class SearchUseCaseAgeRangeFilterMatchesTests : SearchUseCaseMatchesResultsTestBase
+public sealed class SearchUseCaseFilterAgeRangeMatchesTests : SearchUseCaseMatchesResultsTestBase
 {
     private const string SearchTermKey = "term-1";
 
-    public SearchUseCaseAgeRangeFilterMatchesTests(IServiceProvider testServicesProvider)
+    public SearchUseCaseFilterAgeRangeMatchesTests(IServiceProvider testServicesProvider)
         : base(testServicesProvider)
     {
     }
