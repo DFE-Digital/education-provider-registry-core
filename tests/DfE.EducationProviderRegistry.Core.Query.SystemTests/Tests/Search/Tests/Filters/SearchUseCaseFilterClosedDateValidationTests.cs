@@ -8,12 +8,12 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace DfE.EducationProviderRegistry.Core.Query.SystemTests.Tests.Search.Tests.Filters;
 
-public sealed class SearchUseCaseAgeRangeFilterValidationTests : UseCaseIntegrationTestBase
+public sealed class SearchUseCaseFilterClosedDateValidationTests : UseCaseIntegrationTestBase
 {
     private const string SearchTermKey = "term-1";
-    private const string AgeRangeFilterKey = "age_range";
+    private const string ClosedDateFilterKey = "closed_date";
 
-    public SearchUseCaseAgeRangeFilterValidationTests(IServiceProvider testServicesProvider) : base(testServicesProvider)
+    public SearchUseCaseFilterClosedDateValidationTests(IServiceProvider testServicesProvider) : base(testServicesProvider)
     {
     }
 
@@ -29,7 +29,7 @@ public sealed class SearchUseCaseAgeRangeFilterValidationTests : UseCaseIntegrat
 
         configurationBuilder
             .AddDefaultSearchTermBehaviour(SearchTermKey)
-            .AddFilter(filterKey: AgeRangeFilterKey, targetFilter: "AgeRangeFilter");
+            .AddFilter(filterKey: ClosedDateFilterKey, targetFilter: "ClosedDateFilter");
 
         builder.AddInMemoryCollection(configurationBuilder.Build());
     }
@@ -38,12 +38,12 @@ public sealed class SearchUseCaseAgeRangeFilterValidationTests : UseCaseIntegrat
     public async Task Request_Has_ValidationErrors_Returns_Failure_Response_With_Errors()
     {
         // Arrange
-        List<object> filterValues = [-1, 999];
+        List<object> filterValues = ["1799-01-01", new DateOnly(1799, 02, 02)];
 
         SearchRequest request =
             SearchRequestBuilder.Create()
                 .WithSearchTerm(SearchTermKey, "stub-term")
-                .WithFilterRequest(filter: AgeRangeFilterKey, filterValues)
+                .WithFilterRequest(filter: ClosedDateFilterKey, filterValues)
                 .Build();
 
         // Act
@@ -64,12 +64,12 @@ public sealed class SearchUseCaseAgeRangeFilterValidationTests : UseCaseIntegrat
             response.Model.ValidationErrors.SingleOrDefault((model) => model.Error == ValidationErrorCode.LowerBeforeMinimum);
 
         Assert.NotNull(lowerValidationError);
-        Assert.Equal(AgeRangeFilterKey, lowerValidationError.FilterName);
+        Assert.Equal(ClosedDateFilterKey, lowerValidationError.FilterName);
 
         FilterValidationError? upperValidationError =
-            response.Model.ValidationErrors.SingleOrDefault((model) => model.Error == ValidationErrorCode.UpperAfterMaximum);
+            response.Model.ValidationErrors.SingleOrDefault((model) => model.Error == ValidationErrorCode.UpperBeforeMinimum);
 
         Assert.NotNull(upperValidationError);
-        Assert.Equal(AgeRangeFilterKey, upperValidationError.FilterName);
+        Assert.Equal(ClosedDateFilterKey, upperValidationError.FilterName);
     }
 }
