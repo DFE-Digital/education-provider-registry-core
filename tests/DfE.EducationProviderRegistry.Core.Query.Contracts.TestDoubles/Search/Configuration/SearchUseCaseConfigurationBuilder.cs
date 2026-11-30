@@ -50,7 +50,7 @@ public sealed class SearchUseCaseConfigurationBuilder
         return this;
     }
 
-    public SearchUseCaseConfigurationBuilder WithFilter(string filterKey, string targetFilter)
+    public SearchUseCaseConfigurationBuilder AddFilter(string filterKey, string targetFilter)
     {
         _filters.Add(
             new(

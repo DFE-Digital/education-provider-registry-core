@@ -28,7 +28,7 @@ public sealed class SearchUseCaseFilterCollectionAndScalarFieldTests : SearchUse
 
         builder
             .WithFacet(SenFacetKey)
-            .WithFilter(
+            .AddFilter(
                 SenFacetKey,
                 targetFilter: nameof(SenFilter));
     }

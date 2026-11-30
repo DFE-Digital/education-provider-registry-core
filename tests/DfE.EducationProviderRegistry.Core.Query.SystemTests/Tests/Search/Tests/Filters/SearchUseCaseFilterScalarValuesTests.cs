@@ -19,7 +19,7 @@ public sealed class SearchUseCaseFilterScalarValuesTests : SearchUseCaseMatchesR
                 field.WithFieldName(nameof(SearchAggregate.ProviderName))
                     .AppendContainsMatchBehaviour());
 
-        builder.WithFilter(filterKey: "providertypename", targetFilter: "ProviderTypeNameFilter");
+        builder.AddFilter(filterKey: "providertypename", targetFilter: "ProviderTypeNameFilter");
     }
 
     [Fact]

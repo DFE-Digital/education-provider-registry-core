@@ -186,7 +186,7 @@ public static class CompositionRoot
 
             map["AgeRangeFilter"] = () =>
                 new ConvertFilterValuesToIntegerSearchFilterDecorator<SearchAggregate>(
-                    inner: new NumericRangeFilter<SearchAggregate>(
+                    inner: new RangeCoverageFilter<SearchAggregate>(
                         aggregate => aggregate.AgeLow,
                         aggregate => aggregate.AgeHigh));
 

@@ -27,7 +27,9 @@ public abstract class SearchUseCaseMatchesResultsTestBase : UseCaseIntegrationTe
 
     protected sealed override void ConfigureApplicationConfiguration(IConfigurationBuilder builder)
     {
-        builder.AddSearchUseCaseConfiguration(ConfigureSearchUseCase);
+        SearchUseCaseConfigurationBuilder configurationBuilder = SearchUseCaseConfigurationBuilder.Create();
+        ConfigureSearchUseCase(configurationBuilder);
+        builder.AddInMemoryCollection(configurationBuilder.Build());
     }
 
     protected async Task<UseCaseResponse<SearchResponse>> ExecuteSuccessfulSearchAndAssertSearchAsync(
