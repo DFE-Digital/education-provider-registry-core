@@ -1,6 +1,5 @@
 ﻿using DfE.EducationProviderRegistry.Core.Query.Search.Application.UseCases.Request;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.UseCases.Response;
-using DfE.EducationProviderRegistry.Core.Query.SystemTests;
 using DfE.EducationProviderRegistry.Core.Query.SystemTests.Tests.Search.Extensions;
 using DfE.EducationProviderRegistry.Core.Query.SystemTests.Tests.Search.Request;
 using DfE.EducationProviderRegistry.Core.Query.SystemTests.Tests.Search.Response;
@@ -32,12 +31,11 @@ public sealed class SearchUseCaseSortTests : UseCaseIntegrationTestBase
     protected sealed override void ConfigureApplicationConfiguration(
         IConfigurationBuilder builder)
     {
-        builder.AddSearchUseCaseConfiguration((configureUseCase) =>
-            configureUseCase.WithSearchTerm(
-                "term-1",
-                (field) =>
-                    field.WithFieldName(nameof(SearchAggregate.ProviderName))
-                        .AppendContainsMatchBehaviour()));
+        SearchUseCaseConfigurationBuilder useCaseConfigurationBuilder =
+            SearchUseCaseConfigurationBuilder.Create()
+                .AddDefaultSearchTermBehaviour("term-1");
+
+        builder.AddInMemoryCollection(useCaseConfigurationBuilder.Build());
     }
 
     [Fact]

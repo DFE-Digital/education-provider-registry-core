@@ -6,20 +6,20 @@ using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.Filtering.F
 
 namespace DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.Filtering.Filters;
 
-internal sealed class NumericRangeFilter<TModel> : ISearchFilter<TModel>
+internal sealed class RangeCoverageFilter<TModel> : ISearchFilter<TModel>
 {
-    private readonly Expression<Func<TModel, int?>> _lowerPropertyTarget;
-    private readonly Expression<Func<TModel, int?>> _upperPropertyTarget;
+    private readonly Expression<Func<TModel, int?>> _lowerBoundTarget;
+    private readonly Expression<Func<TModel, int?>> _upperBoundTarget;
 
-    public NumericRangeFilter(
+    public RangeCoverageFilter(
         Expression<Func<TModel, int?>> lowerPropertyTarget,
         Expression<Func<TModel, int?>> upperPropertyTarget)
     {
         ArgumentNullException.ThrowIfNull(lowerPropertyTarget);
         ArgumentNullException.ThrowIfNull(upperPropertyTarget);
 
-        _lowerPropertyTarget = lowerPropertyTarget;
-        _upperPropertyTarget = upperPropertyTarget;
+        _lowerBoundTarget = lowerPropertyTarget;
+        _upperBoundTarget = upperPropertyTarget;
     }
 
     public ISpecification<TModel> CreateSpecification(SearchFilterRequest request)
@@ -30,20 +30,23 @@ internal sealed class NumericRangeFilter<TModel> : ISearchFilter<TModel>
         BoundedRange<int> range =
             filter.Range;
 
+        // Provider must contain the entire requested interval.
         if (range.HasLowerAndUpperBounds)
         {
-            return _lowerPropertyTarget.LessThanOrEqualTo(range.Lower!.Value)
-                .And(_upperPropertyTarget.GreaterThanOrEqualTo(range.Upper!.Value));
+            return _lowerBoundTarget.LessThanOrEqualTo(range.Lower!.Value)
+                .And(_upperBoundTarget.GreaterThanOrEqualTo(range.Upper!.Value));
         }
 
+        // Provider must contain the lower boundary.
         if (range.HasLowerBounds)
         {
-            return _lowerPropertyTarget.LessThanOrEqualTo(range.Lower.Value)
-                .And(_upperPropertyTarget.GreaterThanOrEqualTo(range.Lower!.Value));
+            return _lowerBoundTarget.LessThanOrEqualTo(range.Lower.Value)
+                .And(_upperBoundTarget.GreaterThanOrEqualTo(range.Lower!.Value));
         }
 
-        return _lowerPropertyTarget
+        // Provider must contain the upper boundary.
+        return _lowerBoundTarget
             .LessThanOrEqualTo(range.Upper.Value)
-            .And(_upperPropertyTarget.GreaterThanOrEqualTo(range.Upper!.Value));
+            .And(_upperBoundTarget.GreaterThanOrEqualTo(range.Upper!.Value));
     }
 }

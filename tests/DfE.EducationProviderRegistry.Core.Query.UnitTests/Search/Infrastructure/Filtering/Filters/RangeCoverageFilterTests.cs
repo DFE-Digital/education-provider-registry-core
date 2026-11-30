@@ -6,13 +6,13 @@ using DfE.EducationProviderRegistry.Data.DatabaseModels.Models;
 
 namespace DfE.EducationProviderRegistry.Core.Query.UnitTests.Search.Infrastructure.Filtering.Filters;
 
-public sealed class NumericRangeFilterTests
+public sealed class RangeCoverageFilterTests
 {
     [Fact]
     public void Constructor_GivenNullLowerPropertyTarget_ThrowsArgumentNullException()
     {
         // Arrange
-        Func<NumericRangeFilter<SearchAggregate>> construct = () =>
+        Func<RangeCoverageFilter<SearchAggregate>> construct = () =>
             new(
                 null!,
                 x => x.AgeHigh);
@@ -29,7 +29,7 @@ public sealed class NumericRangeFilterTests
     public void Constructor_GivenNullUpperPropertyTarget_ThrowsArgumentNullException()
     {
         // Arrange
-        Func<NumericRangeFilter<SearchAggregate>> construct = () =>
+        Func<RangeCoverageFilter<SearchAggregate>> construct = () =>
             new(
                 x => x.AgeLow,
                 null!);
@@ -46,7 +46,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenLowerBoundBeforeMinimum_ThrowsInvalidRangeException()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 
@@ -69,7 +69,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenUpperBoundBeforeMinimum_ThrowsInvalidRangeException()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 
@@ -92,7 +92,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenLowerBoundAfterMaximum_ThrowsInvalidRangeException()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 
@@ -115,7 +115,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenUpperBoundAfterMaximum_ThrowsInvalidRangeException()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 
@@ -138,7 +138,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenLowerBoundAfterUpperBound_ThrowsInvalidRangeException()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 
@@ -161,7 +161,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenMinimumAge_CreatesSpecification()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 
@@ -189,7 +189,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenMaximumAge_CreatesSpecification()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 
@@ -217,7 +217,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenLowerAndUpperBoundsAndProviderCoversRange_EvaluatesToTrue()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 
@@ -245,7 +245,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenLowerAndUpperBoundsEqualToProviderBounds_EvaluatesToTrue()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 
@@ -273,7 +273,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenLowerAndUpperBoundsAndProviderDoesNotCoverLowerBound_EvaluatesToFalse()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 
@@ -301,7 +301,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenLowerAndUpperBoundsAndProviderDoesNotCoverUpperBound_EvaluatesToFalse()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 
@@ -329,7 +329,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenOnlyLowerBoundAndProviderCoversRequestedAge_EvaluatesToTrue()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 
@@ -357,7 +357,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenOnlyLowerBoundEqualToProviderLowAge_EvaluatesToTrue()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 
@@ -385,7 +385,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenOnlyLowerBoundEqualToProviderHighAge_EvaluatesToTrue()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 
@@ -413,7 +413,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenOnlyLowerBoundAndProviderStartsAboveRequestedAge_EvaluatesToFalse()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 
@@ -441,7 +441,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenOnlyLowerBoundAndProviderEndsBelowRequestedAge_EvaluatesToFalse()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 
@@ -469,7 +469,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenOnlyUpperBoundAndProviderCoversRequestedAge_EvaluatesToTrue()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 
@@ -497,7 +497,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenOnlyUpperBoundEqualToProviderHighAge_EvaluatesToTrue()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 
@@ -525,7 +525,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenOnlyUpperBoundEqualToProviderLowAge_EvaluatesToTrue()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 
@@ -553,7 +553,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenOnlyUpperBoundAndProviderStartsAboveRequestedAge_EvaluatesToFalse()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 
@@ -581,7 +581,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenOnlyUpperBoundAndProviderEndsBelowRequestedAge_EvaluatesToFalse()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 
@@ -609,7 +609,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenLowerBoundAndProviderLowAgeIsNull_EvaluatesToFalse()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 
@@ -637,7 +637,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenLowerBoundAndProviderHighAgeIsNull_EvaluatesToFalse()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 
@@ -665,7 +665,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenUpperBoundAndProviderLowAgeIsNull_EvaluatesToFalse()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 
@@ -693,7 +693,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenUpperBoundAndProviderHighAgeIsNull_EvaluatesToFalse()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 
@@ -721,7 +721,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenBothBoundsAndProviderLowAgeIsNull_EvaluatesToFalse()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 
@@ -749,7 +749,7 @@ public sealed class NumericRangeFilterTests
     public void CreateSpecification_GivenBothBoundsAndProviderHighAgeIsNull_EvaluatesToFalse()
     {
         // Arrange
-        NumericRangeFilter<SearchAggregate> sut = new(
+        RangeCoverageFilter<SearchAggregate> sut = new(
             x => x.AgeLow,
             x => x.AgeHigh);
 

@@ -21,7 +21,7 @@ public sealed class SearchUseCaseFilterOpenedDateTests : SearchUseCaseMatchesRes
                 field.WithFieldName(nameof(SearchAggregate.ProviderName))
                     .AppendContainsMatchBehaviour());
 
-        builder.WithFilter(
+        builder.AddFilter(
             filterKey: "opened_date",
             targetFilter: "OpenedDateFilter");
     }

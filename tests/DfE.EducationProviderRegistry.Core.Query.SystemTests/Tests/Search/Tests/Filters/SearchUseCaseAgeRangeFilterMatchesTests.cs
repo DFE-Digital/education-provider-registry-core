@@ -1,29 +1,69 @@
 ﻿using DfE.EducationProviderRegistry.Core.Query.Search.Application.UseCases.Request;
+using DfE.EducationProviderRegistry.Core.Query.SystemTests.Tests.Search.Extensions;
 using DfE.EducationProviderRegistry.Core.Query.SystemTests.Tests.Search.Request;
-using DfE.EducationProviderRegistry.Core.Query.SystemTests.Tests.Search.Tests;
 
 namespace DfE.EducationProviderRegistry.Core.Query.SystemTests.Tests.Search.Tests.Filters;
 
-public sealed class SearchUseCaseFilterAgeRangeTests : SearchUseCaseMatchesResultsTestBase
+public sealed class SearchUseCaseAgeRangeFilterMatchesTests : SearchUseCaseMatchesResultsTestBase
 {
-    private const string DefaultedSearchTerm = "term-1";
+    private const string SearchTermKey = "term-1";
 
-    public SearchUseCaseFilterAgeRangeTests(IServiceProvider testServicesProvider)
+    public SearchUseCaseAgeRangeFilterMatchesTests(IServiceProvider testServicesProvider)
         : base(testServicesProvider)
     {
     }
 
     protected override void ConfigureSearchUseCase(SearchUseCaseConfigurationBuilder builder)
     {
-        builder.WithSearchTerm(
-            DefaultedSearchTerm,
-            (field) =>
-                field.WithFieldName(nameof(SearchAggregate.ProviderName))
-                    .AppendContainsMatchBehaviour());
+        builder
+            .AddDefaultSearchTermBehaviour(SearchTermKey)
+            .AddFilter("age_range", "AgeRangeFilter");
+    }
 
-        builder.WithFilter(
-            filterKey: "age_range",
-            targetFilter: "AgeRangeFilter");
+    [Fact]
+    public async Task Returns_All_Search_Matches_When_No_Age_Range_Filter_Provided()
+    {
+        const string stubEstablishmentMatchesName = "school";
+
+        // arrange
+        SearchAggregate[] matchingEstablishments =
+        [
+            SearchAggregateBuilder.Create()
+                .WithProviderName(stubEstablishmentMatchesName)
+                .WithMinimumAge(3)
+                .WithMaximumAge(11)
+                .Build(),
+
+            SearchAggregateBuilder.Create()
+                .WithProviderName(stubEstablishmentMatchesName)
+                .WithMinimumAge(11)
+                .WithMaximumAge(18)
+                .Build()
+        ];
+
+        SearchAggregate[] nonMatchingEstablishments =
+        [
+            SearchAggregateBuilder.Create()
+                .WithProviderName("academy")
+                .WithMinimumAge(3)
+                .WithMaximumAge(18)
+                .Build()
+        ];
+
+        await DatabaseFixture.SeedAsync<IEnumerable<SearchAggregate>, SearchableSearchAggregates>(
+            [.. matchingEstablishments, .. nonMatchingEstablishments],
+            TestContext.Current.CancellationToken);
+
+        SearchRequest request =
+            SearchRequestBuilder.Create()
+                .WithSearchTerm(SearchTermKey, stubEstablishmentMatchesName)
+                .Build();
+
+        // act / assert
+        await ExecuteSuccessfulSearchAndAssertSearchAsync(
+            request,
+            expectedInResults: matchingEstablishments,
+            notExpectedInResults: nonMatchingEstablishments);
     }
 
     [Fact]
@@ -68,7 +108,7 @@ public sealed class SearchUseCaseFilterAgeRangeTests : SearchUseCaseMatchesResul
 
         SearchRequest request =
             SearchRequestBuilder.Create()
-                .WithSearchTerm(DefaultedSearchTerm, stubEstablishmentMatchesName)
+                .WithSearchTerm(SearchTermKey, stubEstablishmentMatchesName)
                 .WithFilterRequest("age_range", ["10"])
                 .Build();
 
@@ -121,7 +161,7 @@ public sealed class SearchUseCaseFilterAgeRangeTests : SearchUseCaseMatchesResul
 
         SearchRequest request =
             SearchRequestBuilder.Create()
-                .WithSearchTerm(DefaultedSearchTerm, stubEstablishmentMatchesName)
+                .WithSearchTerm(SearchTermKey, stubEstablishmentMatchesName)
                 .WithFilterRequest("age_range", [null!, "10"])
                 .Build();
 
@@ -192,7 +232,7 @@ public sealed class SearchUseCaseFilterAgeRangeTests : SearchUseCaseMatchesResul
 
         SearchRequest request =
             SearchRequestBuilder.Create()
-                .WithSearchTerm(DefaultedSearchTerm, stubEstablishmentMatchesName)
+                .WithSearchTerm(SearchTermKey, stubEstablishmentMatchesName)
                 .WithFilterRequest("age_range", ["7", "10"])
                 .Build();
 
@@ -238,54 +278,8 @@ public sealed class SearchUseCaseFilterAgeRangeTests : SearchUseCaseMatchesResul
 
         SearchRequest request =
             SearchRequestBuilder.Create()
-                .WithSearchTerm(DefaultedSearchTerm, stubEstablishmentMatchesName)
+                .WithSearchTerm(SearchTermKey, stubEstablishmentMatchesName)
                 .WithFilterRequest("age_range", ["7", "10"])
-                .Build();
-
-        // act / assert
-        await ExecuteSuccessfulSearchAndAssertSearchAsync(
-            request,
-            expectedInResults: matchingEstablishments,
-            notExpectedInResults: nonMatchingEstablishments);
-    }
-
-    [Fact]
-    public async Task Returns_All_Search_Matches_When_No_Age_Range_Filter_Provided()
-    {
-        const string stubEstablishmentMatchesName = "school";
-
-        // arrange
-        SearchAggregate[] matchingEstablishments =
-        [
-            SearchAggregateBuilder.Create()
-                .WithProviderName(stubEstablishmentMatchesName)
-                .WithMinimumAge(3)
-                .WithMaximumAge(11)
-                .Build(),
-
-            SearchAggregateBuilder.Create()
-                .WithProviderName(stubEstablishmentMatchesName)
-                .WithMinimumAge(11)
-                .WithMaximumAge(18)
-                .Build()
-        ];
-
-        SearchAggregate[] nonMatchingEstablishments =
-        [
-            SearchAggregateBuilder.Create()
-                .WithProviderName("academy")
-                .WithMinimumAge(3)
-                .WithMaximumAge(18)
-                .Build()
-        ];
-
-        await DatabaseFixture.SeedAsync<IEnumerable<SearchAggregate>, SearchableSearchAggregates>(
-            [.. matchingEstablishments, .. nonMatchingEstablishments],
-            TestContext.Current.CancellationToken);
-
-        SearchRequest request =
-            SearchRequestBuilder.Create()
-                .WithSearchTerm(DefaultedSearchTerm, stubEstablishmentMatchesName)
                 .Build();
 
         // act / assert
