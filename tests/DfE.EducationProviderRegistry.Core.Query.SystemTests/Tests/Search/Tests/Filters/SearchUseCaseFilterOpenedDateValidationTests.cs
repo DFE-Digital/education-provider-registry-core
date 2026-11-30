@@ -11,7 +11,7 @@ namespace DfE.EducationProviderRegistry.Core.Query.SystemTests.Tests.Search.Test
 public sealed class SearchUseCaseFilterOpenedDateValidationTests : UseCaseIntegrationTestBase
 {
     private const string SearchTermKey = "term-1";
-    private const string ClosedDateFilterKey = "opened_date";
+    private const string OpenedDateFilterKey = "opened_date";
 
     public SearchUseCaseFilterOpenedDateValidationTests(IServiceProvider testServicesProvider) : base(testServicesProvider)
     {
@@ -29,7 +29,7 @@ public sealed class SearchUseCaseFilterOpenedDateValidationTests : UseCaseIntegr
 
         configurationBuilder
             .AddDefaultSearchTermBehaviour(SearchTermKey)
-            .AddFilter(filterKey: ClosedDateFilterKey, targetFilter: "OpenedDateFilter");
+            .AddFilter(filterKey: OpenedDateFilterKey, targetFilter: "OpenedDateFilter");
 
         builder.AddInMemoryCollection(configurationBuilder.Build());
     }
@@ -43,7 +43,7 @@ public sealed class SearchUseCaseFilterOpenedDateValidationTests : UseCaseIntegr
         SearchRequest request =
             SearchRequestBuilder.Create()
                 .WithSearchTerm(SearchTermKey, "stub-term")
-                .WithFilterRequest(filter: ClosedDateFilterKey, filterValues)
+                .WithFilterRequest(filter: OpenedDateFilterKey, filterValues)
                 .Build();
 
         // Act
@@ -64,12 +64,12 @@ public sealed class SearchUseCaseFilterOpenedDateValidationTests : UseCaseIntegr
             response.Model.ValidationErrors.SingleOrDefault((model) => model.Error == ValidationErrorCode.LowerBeforeMinimum);
 
         Assert.NotNull(lowerValidationError);
-        Assert.Equal(ClosedDateFilterKey, lowerValidationError.FilterName);
+        Assert.Equal(OpenedDateFilterKey, lowerValidationError.FilterName);
 
         FilterValidationError? upperValidationError =
             response.Model.ValidationErrors.SingleOrDefault((model) => model.Error == ValidationErrorCode.UpperBeforeMinimum);
 
         Assert.NotNull(upperValidationError);
-        Assert.Equal(ClosedDateFilterKey, upperValidationError.FilterName);
+        Assert.Equal(OpenedDateFilterKey, upperValidationError.FilterName);
     }
 }
