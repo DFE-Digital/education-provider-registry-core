@@ -1,4 +1,5 @@
 ﻿using DfE.Core.Libraries.CrossCutting.Mapper;
+using DfE.Core.Libraries.QueryEngine.Predicate.Orchestration.Search;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Search;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.UseCases.Request;
 

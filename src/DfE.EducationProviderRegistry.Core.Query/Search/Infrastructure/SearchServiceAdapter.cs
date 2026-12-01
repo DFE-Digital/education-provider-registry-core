@@ -1,6 +1,11 @@
 ﻿using System.Collections.ObjectModel;
 using System.Linq.Expressions;
 using DfE.Core.Libraries.CrossCutting.Mapper;
+using DfE.Core.Libraries.DesignPatterns.Specification;
+using DfE.Core.Libraries.DesignPatterns.Specification.Extensions;
+using DfE.Core.Libraries.QueryEngine;
+using DfE.Core.Libraries.QueryEngine.Predicate.Orchestration;
+using DfE.Core.Libraries.QueryEngine.Predicate.Orchestration.Search;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Infrastructure;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Filter;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Search;
@@ -8,7 +13,6 @@ using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Sort;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.UseCases.Request;
 using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.Filtering;
 using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.Filtering.Facets;
-using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.QueryProcessing;
 using DfE.EducationProviderRegistry.Data.DatabaseModels.Context;
 using DfE.EducationProviderRegistry.Data.DatabaseModels.Models;
 using Microsoft.EntityFrameworkCore;
@@ -18,7 +22,8 @@ namespace DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure;
 public sealed class SearchServiceAdapter : ISearchServiceAdapter<SearchAggregateResults, SearchFacets>
 {
     private readonly EducationProviderRegistryDbContext _dbContext;
-    private readonly ISearchQueryProcessor<SearchAggregate> _searchSpecOrchestrator;
+    private readonly IQueryEngine<IQueryable> _queryEngine;
+    private readonly ISpecificationOrchestrator<SearchAggregate, IEnumerable<SearchTerm>> _searchTermOrchestrator;
     private readonly ISearchFilterExpressionsBuilder<SearchAggregate> _searchFilterExpressionsBuilder;
     private readonly IFacetAggregator _facetAggregator;
     private readonly IMapper<
@@ -39,7 +44,8 @@ public sealed class SearchServiceAdapter : ISearchServiceAdapter<SearchAggregate
 
     public SearchServiceAdapter(
         EducationProviderRegistryDbContext dbContext,
-        ISearchQueryProcessor<SearchAggregate> searchSpecOrchestrator,
+        IQueryEngine<IQueryable> queryEngine,
+        ISpecificationOrchestrator<SearchAggregate, IEnumerable<SearchTerm>> searchTermOrchestrator,
         ISearchFilterExpressionsBuilder<SearchAggregate> searchFilterExpressionsBuilder,
         IFacetAggregator facetAggregator,
         IMapper<
@@ -56,8 +62,18 @@ public sealed class SearchServiceAdapter : ISearchServiceAdapter<SearchAggregate
             IReadOnlyCollection<SearchTermRequest>,
             IReadOnlyCollection<SearchTerm>> termMapper)
     {
+        ArgumentNullException.ThrowIfNull(dbContext);
+        ArgumentNullException.ThrowIfNull(queryEngine);
+        ArgumentNullException.ThrowIfNull(searchTermOrchestrator);
+        ArgumentNullException.ThrowIfNull(searchFilterExpressionsBuilder);
+        ArgumentNullException.ThrowIfNull(facetAggregator);
+        ArgumentNullException.ThrowIfNull(resultsMapper);
+        ArgumentNullException.ThrowIfNull(filterMapper);
+        ArgumentNullException.ThrowIfNull(termMapper);
+
         _dbContext = dbContext;
-        _searchSpecOrchestrator = searchSpecOrchestrator;
+        _queryEngine = queryEngine;
+        _searchTermOrchestrator = searchTermOrchestrator;
         _searchFilterExpressionsBuilder = searchFilterExpressionsBuilder;
         _facetAggregator = facetAggregator;
         _resultsMapper = resultsMapper;
@@ -71,8 +87,9 @@ public sealed class SearchServiceAdapter : ISearchServiceAdapter<SearchAggregate
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        IQueryable<SearchAggregate> searchQuery =
-            _dbContext.SearchAggregate.AsNoTracking();
+        IReadOnlyCollection<SearchTerm> searchTerms = _termMapper.Map(request.SearchTerms);
+        ISpecification<SearchAggregate> searchSpecification =
+            _searchTermOrchestrator.Orchestrate(searchTerms);
 
         ReadOnlyCollection<SearchFilterRequest> filterRequests =
             _filterMapper.Map(request.SearchFilterRequests.AsReadOnly());
@@ -80,17 +97,31 @@ public sealed class SearchServiceAdapter : ISearchServiceAdapter<SearchAggregate
         Expression<Func<SearchAggregate, bool>> filterPredicate =
             _searchFilterExpressionsBuilder.BuildSearchFilterExpression(filterRequests);
 
-        IQueryable<SearchAggregate> filteredResults =
-            searchQuery.Where(filterPredicate);
+        ISpecification<SearchAggregate> combinedSpecification = CombineSpecifications(
+            searchSpecification,
+            filterPredicate);
 
-        IQueryable<SearchAggregate> searchResultsQuery =
-            _searchSpecOrchestrator.ProcessSearch(
-                filteredResults,
-                _termMapper.Map(request.SearchTerms));
+        Expression<Func<SearchAggregate, SearchReadModel>> searchProjection =
+            searchProvider => new SearchReadModel
+            {
+                Id = searchProvider.ProviderId,
+                Name = searchProvider.ProviderName,
+                TypeName = searchProvider.ProviderTypeName,
+                Address = searchProvider.ProviderAddress,
+                LocalAuthorityName = searchProvider.LocalAuthorityName,
+                GroupUid = searchProvider.GroupUid,
+                GroupName = searchProvider.GroupName,
+                ProviderCategory = searchProvider.ProviderCategory,
+                EstablishmentStatusCode = searchProvider.StatusCode,
+                GroupStatusCode = searchProvider.GroupStatus,
+                AcademyCount = searchProvider.AcademyCounts
+            };
 
-        // count facets across all matches, independently of the current page
-        int totalCount =
-            await searchResultsQuery.CountAsync(cancellationToken);
+        IQueryable<SearchReadModel> projectedSearchQuery =
+            _queryEngine.BuildQuery(combinedSpecification, searchProjection)
+                .Cast<SearchReadModel>();
+
+        int totalCount = await projectedSearchQuery.CountAsync(cancellationToken);
 
         IReadOnlyList<FacetFilterContext> facetContexts =
         [
@@ -100,53 +131,69 @@ public sealed class SearchServiceAdapter : ISearchServiceAdapter<SearchAggregate
                     new FacetFilterContext(
                         facet,
                         request.SearchFilterRequests.SingleOrDefault(
-                            (filter) =>
-                                string.Equals(filter.FilterName,facet, StringComparison.OrdinalIgnoreCase))))
+                            filter => string.Equals(filter.FilterName, facet, StringComparison.OrdinalIgnoreCase))))
         ];
+
+        IQueryable<SearchAggregate> aggregateFacetQuery =
+            _dbContext
+                .SearchAggregate
+                .AsNoTracking()
+                .Where(combinedSpecification.ToExpression());
 
         IReadOnlyList<AggregatedFacetResult> facets =
             await _facetAggregator.CalculateFacetsAsync(
-                searchResultsQuery,
+                aggregateFacetQuery,
                 facetContexts,
                 cancellationToken);
 
-        // Apply pagination only to the dsplayed results
         List<SearchReadModel> searchResults =
-            await searchResultsQuery
-                .OrderByDirection(t => t.ProviderName, request.SortOrdering.Direction)
+            await projectedSearchQuery
+                .OrderByDirection(model => model.Name, request.SortOrdering.Direction)
                 .Skip(request.Offset)
                 .Take(request.PageSize)
-                .Select(searchProvider => new SearchReadModel
-                {
-                    Id = searchProvider.ProviderId,
-                    Name = searchProvider.ProviderName ?? string.Empty,
-                    TypeName = searchProvider.ProviderTypeName ?? string.Empty,
-                    Address = searchProvider.ProviderAddress ?? string.Empty,
-                    LocalAuthorityName = searchProvider.LocalAuthorityName ?? string.Empty,
-                    GroupUid = searchProvider.GroupUid,
-                    GroupName = searchProvider.GroupName,
-                    ProviderCategory = searchProvider.ProviderCategory ?? string.Empty,
-                    EstablishmentStatusCode = searchProvider.StatusCode,
-                    GroupStatusCode = searchProvider.GroupStatus,
-                    AcademyCount = searchProvider.AcademyCounts ?? 0,
-                })
                 .ToListAsync(cancellationToken);
 
+        return _resultsMapper.Map((searchResults, facets, totalCount));
+    }
 
-        return _resultsMapper.Map(
-            (searchResults, facets, totalCount));
+    private static ISpecification<SearchAggregate> CombineSpecifications(
+        ISpecification<SearchAggregate>? searchSpecification,
+        Expression<Func<SearchAggregate, bool>>? filterPredicate)
+    {
+        ISpecification<SearchAggregate>? filterSpecification = filterPredicate is not null
+            ? new PredicateSpecification<SearchAggregate>(filterPredicate)
+            : null;
+
+        return (searchSpecification, filterSpecification) switch
+        {
+            (not null, not null) => searchSpecification.And(filterSpecification),
+            (not null, null) => searchSpecification,
+            (null, not null) => filterSpecification,
+            (null, null) => new PredicateSpecification<SearchAggregate>(_ => true)
+        };
+    }
+
+    private sealed class PredicateSpecification<T>(Expression<Func<T, bool>> predicate) : ISpecification<T>
+    {
+        private readonly Expression<Func<T, bool>> _predicate =
+            predicate ?? throw new ArgumentNullException(nameof(predicate));
+
+        public Expression<Func<T, bool>> ToExpression() => _predicate;
+
+        public bool IsSatisfiedBy(T candidate) => _predicate.Compile()(candidate);
     }
 }
+
 public sealed record SearchReadModel
 {
     // Urn OR GroupId.
     public required string Id { get; init; }
 
     // SearchAggregate OR Group name.
-    public required string Name { get; init; }
+    public string? Name { get; init; }
 
     // SearchAggregate OR Group type.
-    public required string TypeName { get; init; }
+    public string? TypeName { get; init; }
 
     public string? Address { get; init; }
 
@@ -157,13 +204,13 @@ public sealed record SearchReadModel
     public string? GroupName { get; init; }
 
     // Either "Group" OR "SearchAggregate".
-    public required string ProviderCategory { get; init; }
+    public string? ProviderCategory { get; init; }
 
     public int? EstablishmentStatusCode { get; init; }
 
     public int? GroupStatusCode { get; init; }
 
-    public int AcademyCount { get; init; }
+    public int? AcademyCount { get; init; }
 }
 
 public static class QueryableExtensions
@@ -173,6 +220,9 @@ public static class QueryableExtensions
         Expression<Func<T, TKey>> keySelector,
         SortDirection sortDirection)
     {
+        ArgumentNullException.ThrowIfNull(query);
+        ArgumentNullException.ThrowIfNull(keySelector);
+
         return sortDirection == SortDirection.Descending
             ? query.OrderByDescending(keySelector)
             : query.OrderBy(keySelector);

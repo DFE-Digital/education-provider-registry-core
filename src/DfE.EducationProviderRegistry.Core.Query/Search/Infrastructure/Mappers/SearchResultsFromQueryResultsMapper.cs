@@ -1,5 +1,4 @@
 ﻿using DfE.Core.Libraries.CrossCutting.Mapper;
-using DfE.EducationProviderRegistry.Core.Query.Groups.Application.Model;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Establishment;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Search;
 using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.Filtering.Facets;
@@ -23,61 +22,26 @@ internal sealed class SearchResultsFromQueryResultsMapper
             int TotalCount
         ) context)
     {
-        if (context.Results is null)
-        {
-            throw new ArgumentNullException(
-                nameof(context),
-                "Tuple does not contain search provider results.");
-        }
-
-        if (context.Facets is null)
-        {
-            throw new ArgumentNullException(
-                nameof(context),
-                "Tuple does not contain facet results.");
-        }
+        ArgumentNullException.ThrowIfNull(context.Results, nameof(context));
+        ArgumentNullException.ThrowIfNull(context.Facets, nameof(context));
 
         SearchAggregateResult[] mapped =
         [
             .. context.Results.Select(r =>
                 SearchAggregateResult.Create(
-                    new ProviderIdentifier(r.Id),
-
+                    new ProviderIdentifier(r.Id ?? string.Empty),
                     new Name(r.Name ?? string.Empty),
-
-                    new SearchAddress(
-                        FullAddress: r.Address ?? string.Empty),
-
+                    new SearchAddress(FullAddress: r.Address ?? string.Empty),
                     new SearchType(r.TypeName ?? string.Empty),
-
-                    (r.GroupName is null || r.GroupUid is null) ?
-                        null :
-                        new GroupDetail(name: r.GroupName, uid: r.GroupUid),
-
-                    r.LocalAuthorityName is null ?
-                        null :
-                        new SearchLocalAuthority(r.LocalAuthorityName),
-                    new SearchCategory(r.ProviderCategory),
-
-                    r.EstablishmentStatusCode is not null ?
-                            r.EstablishmentStatusCode switch
-                            {
-                                1 => SearchProviderStatus.Open,
-                                2 => SearchProviderStatus.Closed,
-                                3 => SearchProviderStatus.ProposedToOpen,
-                                4 => SearchProviderStatus.OpenButProposedToClose,
-                                _ => null
-                            } :
-                            r.GroupStatusCode is not null ?
-                            r.GroupStatusCode switch
-                            {
-                                1 => SearchProviderStatus.Open,
-                                2 => SearchProviderStatus.Closed,
-                                _ => null
-                            } : null,
-                    r.AcademyCount
-                )
-            )
+                    (r.GroupName is null || r.GroupUid is null)
+                        ? null
+                        : new GroupDetail(name: r.GroupName, uid: r.GroupUid),
+                    r.LocalAuthorityName is null
+                        ? null
+                        : new SearchLocalAuthority(r.LocalAuthorityName),
+                    new SearchCategory(r.ProviderCategory ?? string.Empty),
+                    MapProviderStatus(r.EstablishmentStatusCode, r.GroupStatusCode),
+                    r.AcademyCount ?? 0))
         ];
 
         List<SearchFacet> facets =
@@ -99,6 +63,30 @@ internal sealed class SearchResultsFromQueryResultsMapper
             Results = new SearchAggregateResults(mapped),
             FacetResults = new SearchFacets(facets),
             TotalCount = context.TotalCount
+        };
+    }
+
+    private static SearchProviderStatus? MapProviderStatus(
+        int? establishmentStatusCode,
+        int? groupStatusCode)
+    {
+        if (establishmentStatusCode is not null)
+        {
+            return establishmentStatusCode switch
+            {
+                1 => SearchProviderStatus.Open,
+                2 => SearchProviderStatus.Closed,
+                3 => SearchProviderStatus.ProposedToOpen,
+                4 => SearchProviderStatus.OpenButProposedToClose,
+                _ => null
+            };
+        }
+
+        return groupStatusCode switch
+        {
+            1 => SearchProviderStatus.Open,
+            2 => SearchProviderStatus.Closed,
+            _ => null
         };
     }
 }

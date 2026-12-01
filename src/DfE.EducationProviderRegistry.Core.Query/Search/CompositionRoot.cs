@@ -2,8 +2,8 @@
 using System.Linq.Expressions;
 using DfE.Core.Libraries.CleanArchitecture.Application;
 using DfE.Core.Libraries.CrossCutting.Mapper;
-using DfE.Core.Libraries.DesignPatterns.Specification;
-using DfE.Core.Libraries.DesignPatterns.Specification.Extensions;
+using DfE.Core.Libraries.QueryEngine;
+using DfE.Core.Libraries.QueryEngine.Predicate.Orchestration.Search;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Infrastructure;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Mappers;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Filter;
@@ -20,20 +20,8 @@ using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.Filtering.F
 using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.Filtering.Filters.Factories;
 using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.Filtering.Options;
 using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.Mappers;
-using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.Providers;
-using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.Providers.Projections;
-using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.Providers.SearchOrchestrators;
-using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.Providers.SearchOrchestrators.EntityMetadataResolver;
-using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.Providers.SearchOrchestrators.Trigram;
-using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.Providers.SearchOrchestrators.Trigram.Translation;
-using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.QueryProcessing;
-using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.QueryProcessing.Behaviours;
-using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.QueryProcessing.Configuration;
-using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.QueryProcessing.Orchestration;
-using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.QueryProcessing.Orchestration.SpecificationChaining;
 using DfE.EducationProviderRegistry.Data.DatabaseModels.Context;
 using DfE.EducationProviderRegistry.Data.DatabaseModels.Models;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -80,36 +68,41 @@ public static class CompositionRoot
 
     /// <summary>
     /// Registers infrastructure‑layer dependencies required for trigram search,
-    /// including EF Core metadata resolvers, orchestrators, SQL executors,
-    /// projection builders, facet providers, and pipeline steps.
+    /// including QueryEngine services, EF Core metadata resolvers, orchestrators,
+    /// SQL executors, projection builders, facet providers, and pipeline steps.
     /// </summary>
     public static IServiceCollection AddInfraSearchDependencies(
         this IServiceCollection services,
         IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
+        ArgumentNullException.ThrowIfNull(configuration);
 
-        services.TryAddScoped<ISqlFilterExpressionTranslator<SearchAggregate>,
-            SqlFilterExpressionTranslator<SearchAggregate>>();
+        services
+            .AddSqlGeneratorServices<SearchAggregate, EducationProviderRegistryDbContext>(configuration)
+            .AddEfCoreQueryableSource<EducationProviderRegistryDbContext>();
 
-        services.TryAddScoped<ISearchOrchestrator<SearchAggregate>,
-            TrigramSearchOrchestrator<SearchAggregate>>();
+        //services.TryAddScoped<ISqlFilterExpressionTranslator<SearchAggregate>,
+        //    SqlFilterExpressionTranslator<SearchAggregate>>();
 
-        services.TryAddScoped<ISearchProjectionBuilder<SearchAggregate>,
-            SearchAggregateProjectionBuilder>();
+        //services.TryAddScoped<ISearchOrchestrator<SearchAggregate>,
+        //    TrigramSearchOrchestrator<SearchAggregate>>();
 
-        services.AddSingleton(typeof(IEntityMetadataResolver<>),
-            typeof(CachedEntityMetadataResolver<>));
+        //services.TryAddScoped<ISearchProjectionBuilder<SearchAggregate>,
+        //    SearchAggregateProjectionBuilder>();
 
-        services.AddScoped(typeof(ISqlExecutor<>), typeof(SqlExecutor<>));
+        //services.AddSingleton(typeof(IEntityMetadataResolver<>),
+        //    typeof(CachedEntityMetadataResolver<>));
 
-        services.TryAddScoped<ISearchProvider<SearchAggregate>>(sp =>
-            new SearchProvider(
-                sp.GetRequiredService<IDbContextFactory<EducationProviderRegistryDbContext>>(),
-                sp.GetRequiredService<ISearchOrchestrator<SearchAggregate>>(),
-                sp.GetRequiredService<ISearchProjectionBuilder<SearchAggregate>>(),
-                sp.GetRequiredService<ISearchFilterExpressionsBuilder<SearchAggregate>>(),
-                searchColumn: "name"));
+        //services.AddScoped(typeof(ISqlExecutor<>), typeof(SqlExecutor<>));
+
+        //services.TryAddScoped<ISearchProvider<SearchAggregate>>(sp =>
+        //    new SearchProvider(
+        //        sp.GetRequiredService<IDbContextFactory<EducationProviderRegistryDbContext>>(),
+        //        sp.GetRequiredService<ISearchOrchestrator<SearchAggregate>>(),
+        //        sp.GetRequiredService<ISearchProjectionBuilder<SearchAggregate>>(),
+        //        sp.GetRequiredService<ISearchFilterExpressionsBuilder<SearchAggregate>>(),
+        //        searchColumn: "name"));
 
         // ---------------------------------------------------------
         // Mappers
@@ -137,10 +130,6 @@ public static class CompositionRoot
         IConfiguration configuration)
     {
         ArgumentNullException.ThrowIfNull(services);
-
-        services
-            .AddOptions<SearchConfiguration>()
-            .Bind(configuration.GetRequiredSection(nameof(SearchConfiguration)));
 
         services.TryAddScoped<SenFilter>();
 
@@ -244,50 +233,5 @@ public static class CompositionRoot
         services.AddScoped<
             ISearchServiceAdapter<SearchAggregateResults, SearchFacets>,
             SearchServiceAdapter>();
-
-        // ---------------------------------------------------------
-        // Search behaviours
-        // ---------------------------------------------------------
-        services.AddSingleton(typeof(ExactSearchBehaviour<>));
-        services.AddSingleton(typeof(ContainsSearchBehaviour<>));
-        services.AddSingleton(typeof(StartsWithSearchBehaviour<>));
-        services.AddSingleton(typeof(FuzzySearchBehaviour<>));
-
-        services.AddSingleton<ISearchBehaviourRegistry<SearchAggregate>>((sp) =>
-        {
-            return new SearchBehaviourRegistry<SearchAggregate>([
-                    new("exact", sp.GetRequiredService<ExactSearchBehaviour<SearchAggregate>>()),
-                    new("startswith", sp.GetRequiredService<StartsWithSearchBehaviour<SearchAggregate>>()),
-                    new("contains", sp.GetRequiredService<ContainsSearchBehaviour<SearchAggregate>>()),
-                    new("fuzzy", sp.GetRequiredService<FuzzySearchBehaviour<SearchAggregate>>())
-                ]
-            );
-        });
-
-        // ---------------------------------------------------------
-        // Search specification orchestration
-        // ---------------------------------------------------------
-        services.AddSingleton<IChainingPredicateRegistry<SearchAggregate>>(provider =>
-        {
-            Dictionary<string, Func<
-                ISpecification<SearchAggregate>,
-                ISpecification<SearchAggregate>,
-                ISpecification<SearchAggregate>>> map =
-                    new(StringComparer.OrdinalIgnoreCase)
-                    {
-                        ["AND"] = (left, right) => left.And(right),
-                        ["OR"] = (left, right) => left.Or(right)
-                    };
-
-            return new ChainingPredicateRegistry<SearchAggregate>(map);
-        });
-
-        services.AddScoped<ISearchIndexFieldSpecificationOrchestrator<SearchAggregate>,
-            SearchIndexFieldSpecificationOrchestrator<SearchAggregate>>();
-
-        services.AddScoped<ISearchTermSpecificationOrchestrator<SearchAggregate>,
-            SearchTermSpecificationOrchestrator<SearchAggregate>>();
-
-        services.AddScoped(typeof(ISearchQueryProcessor<>), typeof(SearchQueryProcessor<>));
     }
 }
