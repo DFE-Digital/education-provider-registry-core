@@ -157,6 +157,12 @@ public sealed class SearchAggregateBuilder
         return this;
     }
 
+    public SearchAggregateBuilder WithDiocese(string requestedDiocese)
+    {
+        _searchAggregate.Diocese = requestedDiocese;
+        return this;
+    }
+
     public SearchAggregateBuilder SetValue(string property, string value)
     {
         if (string.IsNullOrWhiteSpace(property))
