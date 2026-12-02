@@ -1,14 +1,13 @@
 ﻿using DfE.EducationProviderRegistry.Core.Query.Search.Application.UseCases.Request;
 using DfE.EducationProviderRegistry.Core.Query.SystemTests.Tests.Search.Request;
-using DfE.EducationProviderRegistry.Core.Query.SystemTests.Tests.Search.Tests;
 
 namespace DfE.EducationProviderRegistry.Core.Query.SystemTests.Tests.Search.Tests.Filters;
 
-public sealed class SearchUseCaseFilterClosedDateTests : SearchUseCaseMatchesResultsTestBase
+public sealed class SearchUseCaseFilterOpenedDateMatchesTests : SearchUseCaseMatchesResultsTestBase
 {
     private const string DefaultedSearchTerm = "term-1";
 
-    public SearchUseCaseFilterClosedDateTests(IServiceProvider testServicesProvider)
+    public SearchUseCaseFilterOpenedDateMatchesTests(IServiceProvider testServicesProvider)
         : base(testServicesProvider)
     {
     }
@@ -22,12 +21,12 @@ public sealed class SearchUseCaseFilterClosedDateTests : SearchUseCaseMatchesRes
                     .AppendContainsMatchBehaviour());
 
         builder.AddFilter(
-            filterKey: "closed_date",
-            targetFilter: "ClosedDateFilter");
+            filterKey: "opened_date",
+            targetFilter: "OpenedDateFilter");
     }
 
     [Fact]
-    public async Task Returns_Filtered_Results_When_ClosedDate_From_Requested()
+    public async Task Returns_Filtered_Results_When_OpenedDate_From_Requested()
     {
         const string stubEstablishmentMatchesName = "school";
 
@@ -36,12 +35,12 @@ public sealed class SearchUseCaseFilterClosedDateTests : SearchUseCaseMatchesRes
         [
             SearchAggregateBuilder.Create()
                 .WithProviderName(stubEstablishmentMatchesName)
-                .WithClosedDate(new DateOnly(2020, 1, 1))
+                .WithOpenedDate(new DateOnly(2020, 1, 1))
                 .Build(),
 
             SearchAggregateBuilder.Create()
                 .WithProviderName(stubEstablishmentMatchesName)
-                .WithClosedDate(new DateOnly(2021, 1, 1))
+                .WithOpenedDate(new DateOnly(2021, 1, 1))
                 .Build()
         ];
 
@@ -49,22 +48,18 @@ public sealed class SearchUseCaseFilterClosedDateTests : SearchUseCaseMatchesRes
         [
             SearchAggregateBuilder.Create()
                 .WithProviderName(stubEstablishmentMatchesName)
-                .WithClosedDate(new DateOnly(2019, 12, 31))
-                .Build(),
-
-            SearchAggregateBuilder.Create()
-                .WithProviderName(stubEstablishmentMatchesName)
-                .WithClosedDate(null)
+                .WithOpenedDate(new DateOnly(2019, 12, 31))
                 .Build()
         ];
 
         await DatabaseFixture.SeedAsync<IEnumerable<SearchAggregate>, SearchableSearchAggregates>(
-            [.. matchingEstablishments, .. nonMatchingEstablishments], TestContext.Current.CancellationToken);
+            [.. matchingEstablishments, .. nonMatchingEstablishments],
+            TestContext.Current.CancellationToken);
 
         SearchRequest request =
             SearchRequestBuilder.Create()
                 .WithSearchTerm(DefaultedSearchTerm, stubEstablishmentMatchesName)
-                .WithFilterRequest("closed_date", ["2020-01-01"])
+                .WithFilterRequest("opened_date", ["2020-01-01"])
                 .Build();
 
         // act / assert
@@ -75,7 +70,7 @@ public sealed class SearchUseCaseFilterClosedDateTests : SearchUseCaseMatchesRes
     }
 
     [Fact]
-    public async Task Returns_Filtered_Results_When_ClosedDate_To_Requested()
+    public async Task Returns_Filtered_Results_When_OpenedDate_To_Requested()
     {
         const string stubEstablishmentMatchesName = "school";
 
@@ -84,12 +79,12 @@ public sealed class SearchUseCaseFilterClosedDateTests : SearchUseCaseMatchesRes
         [
             SearchAggregateBuilder.Create()
                 .WithProviderName(stubEstablishmentMatchesName)
-                .WithClosedDate(new DateOnly(2019, 1, 1))
+                .WithOpenedDate(new DateOnly(2019, 1, 1))
                 .Build(),
 
             SearchAggregateBuilder.Create()
                 .WithProviderName(stubEstablishmentMatchesName)
-                .WithClosedDate(new DateOnly(2020, 1, 1))
+                .WithOpenedDate(new DateOnly(2020, 1, 1))
                 .Build()
         ];
 
@@ -97,22 +92,18 @@ public sealed class SearchUseCaseFilterClosedDateTests : SearchUseCaseMatchesRes
         [
             SearchAggregateBuilder.Create()
                 .WithProviderName(stubEstablishmentMatchesName)
-                .WithClosedDate(new DateOnly(2020, 1, 2))
-                .Build(),
-
-            SearchAggregateBuilder.Create()
-                .WithProviderName(stubEstablishmentMatchesName)
-                .WithClosedDate(null)
+                .WithOpenedDate(new DateOnly(2020, 1, 2))
                 .Build()
         ];
 
         await DatabaseFixture.SeedAsync<IEnumerable<SearchAggregate>, SearchableSearchAggregates>(
-            [.. matchingEstablishments, .. nonMatchingEstablishments], TestContext.Current.CancellationToken);
+            [.. matchingEstablishments, .. nonMatchingEstablishments],
+            TestContext.Current.CancellationToken);
 
         SearchRequest request =
             SearchRequestBuilder.Create()
                 .WithSearchTerm(DefaultedSearchTerm, stubEstablishmentMatchesName)
-                .WithFilterRequest("closed_date", [null!, "2020-01-01"])
+                .WithFilterRequest("opened_date", [null!, "2020-01-01"])
                 .Build();
 
         // act / assert
@@ -123,7 +114,7 @@ public sealed class SearchUseCaseFilterClosedDateTests : SearchUseCaseMatchesRes
     }
 
     [Fact]
-    public async Task Returns_Filtered_Results_When_ClosedDate_Range_Requested()
+    public async Task Returns_Filtered_Results_When_OpenedDate_Range_Requested()
     {
         const string stubEstablishmentMatchesName = "school";
 
@@ -132,17 +123,17 @@ public sealed class SearchUseCaseFilterClosedDateTests : SearchUseCaseMatchesRes
         [
             SearchAggregateBuilder.Create()
                 .WithProviderName(stubEstablishmentMatchesName)
-                .WithClosedDate(new DateOnly(2020, 1, 1))
+                .WithOpenedDate(new DateOnly(2020, 1, 1))
                 .Build(),
 
             SearchAggregateBuilder.Create()
                 .WithProviderName(stubEstablishmentMatchesName)
-                .WithClosedDate(new DateOnly(2020, 6, 1))
+                .WithOpenedDate(new DateOnly(2020, 6, 1))
                 .Build(),
 
             SearchAggregateBuilder.Create()
                 .WithProviderName(stubEstablishmentMatchesName)
-                .WithClosedDate(new DateOnly(2020, 12, 31))
+                .WithOpenedDate(new DateOnly(2020, 12, 31))
                 .Build()
         ];
 
@@ -150,27 +141,23 @@ public sealed class SearchUseCaseFilterClosedDateTests : SearchUseCaseMatchesRes
         [
             SearchAggregateBuilder.Create()
                 .WithProviderName(stubEstablishmentMatchesName)
-                .WithClosedDate(new DateOnly(2019, 12, 31))
+                .WithOpenedDate(new DateOnly(2019, 12, 31))
                 .Build(),
 
             SearchAggregateBuilder.Create()
                 .WithProviderName(stubEstablishmentMatchesName)
-                .WithClosedDate(new DateOnly(2021, 1, 1))
-                .Build(),
-
-            SearchAggregateBuilder.Create()
-                .WithProviderName(stubEstablishmentMatchesName)
-                .WithClosedDate(null)
+                .WithOpenedDate(new DateOnly(2021, 1, 1))
                 .Build()
         ];
 
         await DatabaseFixture.SeedAsync<IEnumerable<SearchAggregate>, SearchableSearchAggregates>(
-            [.. matchingEstablishments, .. nonMatchingEstablishments], TestContext.Current.CancellationToken);
+            [.. matchingEstablishments, .. nonMatchingEstablishments],
+            TestContext.Current.CancellationToken);
 
         SearchRequest request =
             SearchRequestBuilder.Create()
                 .WithSearchTerm(DefaultedSearchTerm, stubEstablishmentMatchesName)
-                .WithFilterRequest("closed_date", ["2020-01-01", "2020-12-31"])
+                .WithFilterRequest("opened_date", ["2020-01-01", "2020-12-31"])
                 .Build();
 
         // act / assert
@@ -181,7 +168,7 @@ public sealed class SearchUseCaseFilterClosedDateTests : SearchUseCaseMatchesRes
     }
 
     [Fact]
-    public async Task Returns_No_Results_When_ClosedDate_Does_Not_Match()
+    public async Task Returns_No_Results_When_OpenedDate_Does_Not_Match()
     {
         const string stubEstablishmentMatchesName = "school";
 
@@ -192,27 +179,23 @@ public sealed class SearchUseCaseFilterClosedDateTests : SearchUseCaseMatchesRes
         [
             SearchAggregateBuilder.Create()
                 .WithProviderName(stubEstablishmentMatchesName)
-                .WithClosedDate(new DateOnly(2019, 1, 1))
+                .WithOpenedDate(new DateOnly(2019, 1, 1))
                 .Build(),
 
             SearchAggregateBuilder.Create()
                 .WithProviderName(stubEstablishmentMatchesName)
-                .WithClosedDate(new DateOnly(2021, 1, 1))
-                .Build(),
-
-            SearchAggregateBuilder.Create()
-                .WithProviderName(stubEstablishmentMatchesName)
-                .WithClosedDate(null)
+                .WithOpenedDate(new DateOnly(2021, 1, 1))
                 .Build()
         ];
 
         await DatabaseFixture.SeedAsync<IEnumerable<SearchAggregate>, SearchableSearchAggregates>(
-            nonMatchingEstablishments, TestContext.Current.CancellationToken);
+            nonMatchingEstablishments,
+            TestContext.Current.CancellationToken);
 
         SearchRequest request =
             SearchRequestBuilder.Create()
                 .WithSearchTerm(DefaultedSearchTerm, stubEstablishmentMatchesName)
-                .WithFilterRequest("closed_date", ["2020-01-01", "2020-12-31"])
+                .WithFilterRequest("opened_date", ["2020-01-01", "2020-12-31"])
                 .Build();
 
         // act / assert
@@ -223,7 +206,7 @@ public sealed class SearchUseCaseFilterClosedDateTests : SearchUseCaseMatchesRes
     }
 
     [Fact]
-    public async Task Returns_All_Search_Matches_When_No_ClosedDate_Filter_Provided()
+    public async Task Returns_All_Search_Matches_When_No_OpenedDate_Filter_Provided()
     {
         const string stubEstablishmentMatchesName = "school";
 
@@ -232,17 +215,12 @@ public sealed class SearchUseCaseFilterClosedDateTests : SearchUseCaseMatchesRes
         [
             SearchAggregateBuilder.Create()
                 .WithProviderName(stubEstablishmentMatchesName)
-                .WithClosedDate(new DateOnly(2010, 1, 1))
+                .WithOpenedDate(new DateOnly(2010, 1, 1))
                 .Build(),
 
             SearchAggregateBuilder.Create()
                 .WithProviderName(stubEstablishmentMatchesName)
-                .WithClosedDate(new DateOnly(2020, 1, 1))
-                .Build(),
-
-            SearchAggregateBuilder.Create()
-                .WithProviderName(stubEstablishmentMatchesName)
-                .WithClosedDate(null)
+                .WithOpenedDate(new DateOnly(2020, 1, 1))
                 .Build()
         ];
 
@@ -250,12 +228,13 @@ public sealed class SearchUseCaseFilterClosedDateTests : SearchUseCaseMatchesRes
         [
             SearchAggregateBuilder.Create()
                 .WithProviderName("academy")
-                .WithClosedDate(new DateOnly(2020, 1, 1))
+                .WithOpenedDate(new DateOnly(2020, 1, 1))
                 .Build()
         ];
 
         await DatabaseFixture.SeedAsync<IEnumerable<SearchAggregate>, SearchableSearchAggregates>(
-            [.. matchingEstablishments, .. nonMatchingEstablishments], TestContext.Current.CancellationToken);
+            [.. matchingEstablishments, .. nonMatchingEstablishments],
+            TestContext.Current.CancellationToken);
 
         SearchRequest request =
             SearchRequestBuilder.Create()
