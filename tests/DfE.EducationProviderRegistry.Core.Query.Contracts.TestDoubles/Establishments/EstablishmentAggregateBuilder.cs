@@ -289,5 +289,16 @@ public sealed class EstablishmentAggregateBuilder
         return this;
     }
 
+    public EstablishmentAggregateBuilder WithSenProvision(string? senProvision)
+    {
+        _aggregate.SenProvision = senProvision;
+        return this;
+    }
+    public EstablishmentAggregateBuilder WithSen(IEnumerable<string>? sen)
+    {
+        _aggregate.Sen = sen is null ? null : [.. sen];
+        return this;
+    }
+
     public EstablishmentAggregate Build() => _aggregate;
 }
