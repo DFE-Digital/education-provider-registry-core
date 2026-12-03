@@ -235,5 +235,23 @@ public sealed class EstablishmentAggregateBuilder
         return this;
     }
 
+    public EstablishmentAggregateBuilder WithNumberOfPupils(int? total)
+    {
+        _aggregate.NumberOfPupils = total;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithNumberOfBoys(int? boys)
+    {
+        _aggregate.NumberOfBoys = boys;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithNumberOfGirls(int? girls)
+    {
+        _aggregate.NumberOfGirls = girls;
+        return this;
+    }
+
     public EstablishmentAggregate Build() => _aggregate;
 }
