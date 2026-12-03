@@ -399,6 +399,27 @@ public sealed class EstablishmentReadModelToEstablishmentDetailsModelMapperTests
     }
 
     [Fact]
+    public void Map_WithoutHighAge_ReturnsNullAgeRange()
+    {
+        // Arrange
+        EstablishmentAggregate establishment =
+            EstablishmentAggregateBuilder.Create()
+                .WithLowAge(3)
+                .WithHighAge(null)
+                .Build();
+
+        EstablishmentReadModel input =
+            new(establishment, []);
+
+        // Act
+        EstablishmentDetailsModel result =
+            _mapper.Map(input);
+
+        // Assert
+        Assert.Null(result.AgeRange);
+    }
+
+    [Fact]
     public void Map_WithStatutoryAges_MapsAgeRange()
     {
         // Arrange
