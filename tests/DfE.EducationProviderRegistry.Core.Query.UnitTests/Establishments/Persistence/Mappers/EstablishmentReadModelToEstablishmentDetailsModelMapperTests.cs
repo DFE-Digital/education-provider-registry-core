@@ -207,6 +207,27 @@ public sealed class EstablishmentReadModelToEstablishmentDetailsModelMapperTests
     }
 
     [Fact]
+    public void Map_WithoutLocalAuthorityCode_DoesNotMapDfeNumber()
+    {
+        // Arrange
+        EstablishmentAggregate establishment =
+            EstablishmentAggregateBuilder.Create()
+                .WithLocalAuthorityCode(null)
+                .WithEstablishmentNumber("4567")
+                .Build();
+
+        EstablishmentReadModel input =
+            new(establishment, []);
+
+        // Act
+        EstablishmentDetailsModel result =
+            _mapper.Map(input);
+
+        // Assert
+        Assert.Null(result.Identifiers.DfENumber);
+    }
+
+    [Fact]
     public void Map_WithLocalAuthorityCodeAndEstablishmentNumber_MapsDfeNumber()
     {
         // Arrange
@@ -230,13 +251,13 @@ public sealed class EstablishmentReadModelToEstablishmentDetailsModelMapperTests
     }
 
     [Fact]
-    public void Map_WithoutLocalAuthorityCode_DoesNotMapDfeNumber()
+    public void Map_WithLocalAuthorityCodeAndName_MapsLocalAuthority()
     {
         // Arrange
         EstablishmentAggregate establishment =
             EstablishmentAggregateBuilder.Create()
-                .WithLocalAuthorityCode(null)
-                .WithEstablishmentNumber("4567")
+                .WithLocalAuthorityCode(123)
+                .WithLocalAuthorityName("Test Authority")
                 .Build();
 
         EstablishmentReadModel input =
@@ -247,7 +268,51 @@ public sealed class EstablishmentReadModelToEstablishmentDetailsModelMapperTests
             _mapper.Map(input);
 
         // Assert
-        Assert.Null(result.Identifiers.DfENumber);
+        Assert.NotNull(result.LocalAuthority);
+        Assert.Equal("Test Authority", result.LocalAuthority.Name);
+        Assert.Equal(123, result.LocalAuthority.Code);
+    }
+
+    [Fact]
+    public void Map_WithoutLocalAuthorityCode_ReturnsNullLocalAuthority()
+    {
+        // Arrange
+        EstablishmentAggregate establishment =
+            EstablishmentAggregateBuilder.Create()
+                .WithLocalAuthorityCode(null)
+                .WithLocalAuthorityName("Test Authority")
+                .Build();
+
+        EstablishmentReadModel input =
+            new(establishment, []);
+
+        // Act
+        EstablishmentDetailsModel result =
+            _mapper.Map(input);
+
+        // Assert
+        Assert.Null(result.LocalAuthority);
+    }
+
+    [Fact]
+    public void Map_WithoutLocalAuthorityName_ReturnsNullLocalAuthority()
+    {
+        // Arrange
+        EstablishmentAggregate establishment =
+            EstablishmentAggregateBuilder.Create()
+                .WithLocalAuthorityCode(123)
+                .WithLocalAuthorityName(null!)
+                .Build();
+
+        EstablishmentReadModel input =
+            new(establishment, []);
+
+        // Act
+        EstablishmentDetailsModel result =
+            _mapper.Map(input);
+
+        // Assert
+        Assert.Null(result.LocalAuthority);
     }
 
     [Fact]
@@ -310,50 +375,6 @@ public sealed class EstablishmentReadModelToEstablishmentDetailsModelMapperTests
 
         // Assert
         Assert.Null(result.Status);
-    }
-
-    [Fact]
-    public void Map_WithLocalAuthorityCodeAndName_MapsLocalAuthority()
-    {
-        // Arrange
-        EstablishmentAggregate establishment =
-            EstablishmentAggregateBuilder.Create()
-                .WithLocalAuthorityCode(123)
-                .WithLocalAuthorityName("Test Authority")
-                .Build();
-
-        EstablishmentReadModel input =
-            new(establishment, []);
-
-        // Act
-        EstablishmentDetailsModel result =
-            _mapper.Map(input);
-
-        // Assert
-        Assert.NotNull(result.LocalAuthority);
-        Assert.Equal("Test Authority", result.LocalAuthority.Name);
-        Assert.Equal(123, result.LocalAuthority.Code);
-    }
-
-    [Fact]
-    public void Map_WithoutLocalAuthorityCode_ReturnsNullLocalAuthority()
-    {
-        // Arrange
-        EstablishmentAggregate establishment =
-            EstablishmentAggregateBuilder.Create()
-                .WithLocalAuthorityCode(null)
-                .WithLocalAuthorityName("Test Authority")
-                .Build();
-
-        EstablishmentReadModel input =
-            new(establishment, []);
-
-        // Act
-        EstablishmentDetailsModel result =
-            _mapper.Map(input);
-
-        // Assert
-        Assert.Null(result.LocalAuthority);
     }
 
     [Fact]
