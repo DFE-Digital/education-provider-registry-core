@@ -7,6 +7,7 @@ namespace DfE.EducationProviderRegistry.Core.Query.UnitTests.Establishments.Pers
 
 public sealed class EstablishmentReadModelToEstablishmentDetailsModelMapperIdentifierTests
 {
+    private const string VALID_ESTABLISHMENT_NUMBER = "4567";
     private readonly EstablishmentReadModelToEstablishmentDetailsModelMapper _mapper;
 
     public EstablishmentReadModelToEstablishmentDetailsModelMapperIdentifierTests()
@@ -21,7 +22,7 @@ public sealed class EstablishmentReadModelToEstablishmentDetailsModelMapperIdent
         EstablishmentAggregate establishment =
             EstablishmentAggregateBuilder.Create()
                 .WithLocalAuthorityCode(null)
-                .WithEstablishmentNumber("4567")
+                .WithEstablishmentNumber(VALID_ESTABLISHMENT_NUMBER)
                 .Build();
 
         EstablishmentReadModel input =
@@ -57,13 +58,53 @@ public sealed class EstablishmentReadModelToEstablishmentDetailsModelMapperIdent
     }
 
     [Fact]
+    public void Map_WithInvalidEstablishmentNumber_ThrowsArgumentException()
+    {
+        // Arrange
+        EstablishmentAggregate establishment =
+            EstablishmentAggregateBuilder.Create()
+                .WithLocalAuthorityCode(123)
+                .WithEstablishmentNumber("INVALID")
+                .Build();
+
+        EstablishmentReadModel input =
+            new(establishment, []);
+
+        // Act
+        Action map = () => _mapper.Map(input);
+
+        // Assert
+        Assert.Throws<ArgumentException>(map);
+    }
+
+    [Fact]
+    public void Map_WithInvalidLocalAuthorityCode_ThrowsArgumentOutOfRangeException()
+    {
+        // Arrange
+        EstablishmentAggregate establishment =
+            EstablishmentAggregateBuilder.Create()
+                .WithLocalAuthorityCode(-1)
+                .WithEstablishmentNumber(VALID_ESTABLISHMENT_NUMBER)
+                .Build();
+
+        EstablishmentReadModel input =
+            new(establishment, []);
+
+        // Act
+        Action map = () => _mapper.Map(input);
+
+        // Assert
+        Assert.Throws<ArgumentOutOfRangeException>(map);
+    }
+
+    [Fact]
     public void Map_WithLocalAuthorityCodeAndEstablishmentNumber_MapsDfeNumber()
     {
         // Arrange
         EstablishmentAggregate establishment =
             EstablishmentAggregateBuilder.Create()
                 .WithLocalAuthorityCode(123)
-                .WithEstablishmentNumber("4567")
+                .WithEstablishmentNumber(VALID_ESTABLISHMENT_NUMBER)
                 .Build();
 
         EstablishmentReadModel input =
