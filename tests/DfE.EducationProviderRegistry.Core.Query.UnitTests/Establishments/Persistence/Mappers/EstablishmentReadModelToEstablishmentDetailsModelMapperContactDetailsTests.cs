@@ -15,30 +15,7 @@ public sealed class EstablishmentReadModelToEstablishmentDetailsModelMapperConta
     }
 
     [Fact]
-    public void Map_WithWebsiteAndTelephone_MapsContactDetails()
-    {
-        // Arrange
-        EstablishmentAggregate establishment =
-            EstablishmentAggregateBuilder.Create()
-                .WithWebsite("www.test.com")
-                .WithTelephoneNumber("0123456789")
-                .Build();
-
-        EstablishmentReadModel input =
-            new(establishment, []);
-
-        // Act
-        EstablishmentDetailsModel result =
-            _mapper.Map(input);
-
-        // Assert
-        Assert.NotNull(result.ContactDetails);
-        Assert.Equal("www.test.com", result.ContactDetails.Website);
-        Assert.Equal("0123456789", result.ContactDetails.TelephoneNumber);
-    }
-
-    [Fact]
-    public void Map_WithoutWebsiteAndTelephone_ReturnsNullContactDetails()
+    public void Map_WithoutWebsiteAndTelephoneNumber_ReturnsNullContactDetails()
     {
         // Arrange
         EstablishmentAggregate establishment =
@@ -56,5 +33,74 @@ public sealed class EstablishmentReadModelToEstablishmentDetailsModelMapperConta
 
         // Assert
         Assert.Null(result.ContactDetails);
+    }
+
+    [Fact]
+    public void Map_WithoutWebsite_MapsTelephoneNumberAndDefaultsWebsite()
+    {
+        // Arrange
+        EstablishmentAggregate establishment =
+            EstablishmentAggregateBuilder.Create()
+                .WithWebsite(null)
+                .WithTelephoneNumber("123456789")
+                .Build();
+
+        EstablishmentReadModel input =
+            new(establishment, []);
+
+        // Act
+        EstablishmentDetailsModel result =
+            _mapper.Map(input);
+
+        // Assert
+        Assert.NotNull(result.ContactDetails);
+        Assert.Equal(string.Empty, result.ContactDetails.Website);
+        Assert.Equal("123456789", result.ContactDetails.TelephoneNumber);
+    }
+
+    [Fact]
+    public void Map_WithoutTelephoneNumber_MapsWebsiteAndDefaultsTelephoneNumber()
+    {
+        // Arrange
+        EstablishmentAggregate establishment =
+            EstablishmentAggregateBuilder.Create()
+                .WithWebsite("https://test.example")
+                .WithTelephoneNumber(null)
+                .Build();
+
+        EstablishmentReadModel input =
+            new(establishment, []);
+
+        // Act
+        EstablishmentDetailsModel result =
+            _mapper.Map(input);
+
+        // Assert
+        Assert.NotNull(result.ContactDetails);
+        Assert.Equal("https://test.example", result.ContactDetails.Website);
+        Assert.Equal(string.Empty, result.ContactDetails.TelephoneNumber);
+    }
+
+    [Fact]
+    public void Map_WithWebsiteAndTelephoneNumber_MapsContactDetails()
+    {
+        // Arrange
+        EstablishmentAggregate establishment =
+            EstablishmentAggregateBuilder.Create()
+                .WithWebsite("https://test.example")
+                .WithTelephoneNumber("0123456789")
+                .Build();
+
+        EstablishmentReadModel input =
+            new(establishment, []);
+
+        // Act
+        EstablishmentDetailsModel result =
+            _mapper.Map(input);
+
+        // Assert
+        Assert.NotNull(result.ContactDetails);
+        Assert.Equal("https://test.example", result.ContactDetails.Website);
+        Assert.Equal("0123456789", result.ContactDetails.TelephoneNumber);
     }
 }
