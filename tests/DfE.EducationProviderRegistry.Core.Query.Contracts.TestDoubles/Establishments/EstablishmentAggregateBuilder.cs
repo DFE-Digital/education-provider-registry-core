@@ -265,5 +265,29 @@ public sealed class EstablishmentAggregateBuilder
         return this;
     }
 
+    public EstablishmentAggregateBuilder WithReligiousCharacter(string? value)
+    {
+        _aggregate.ReligiousCharacter = value;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithReligiousEthos(string? value)
+    {
+        _aggregate.ReligiousEthos = value;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithDiocese(string? value)
+    {
+        _aggregate.Diocese = value;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithHeadteacherName(string? value)
+    {
+        _aggregate.HeadteacherName = value;
+        return this;
+    }
+
     public EstablishmentAggregate Build() => _aggregate;
 }
