@@ -43,6 +43,22 @@ public sealed class EstablishmentReadModelToEstablishmentDetailsModelMapperTests
     }
 
     [Fact]
+    public void Map_NullUrn_ThrowsArgumentNullException()
+    {
+        // Arrange
+        EstablishmentAggregate establishment =
+            EstablishmentAggregateBuilder.Create()
+                .WithUrn(null!)
+                .Build();
+
+        EstablishmentReadModel input =
+            new(establishment, []);
+
+        // Act Assert
+        Assert.Throws<ArgumentNullException>(() => _mapper.Map(input));
+    }
+
+    [Fact]
     public void Map_WithLocalAuthorityCodeAndEstablishmentNumber_MapsDfeNumber()
     {
         // Arrange
