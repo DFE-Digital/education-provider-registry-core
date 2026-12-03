@@ -229,5 +229,11 @@ public sealed class EstablishmentAggregateBuilder
         return this;
     }
 
+    public EstablishmentAggregateBuilder WithGender(string? gender)
+    {
+        _aggregate.Gender = gender;
+        return this;
+    }
+
     public EstablishmentAggregate Build() => _aggregate;
 }
