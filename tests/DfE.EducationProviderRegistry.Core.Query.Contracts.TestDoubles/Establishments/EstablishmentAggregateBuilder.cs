@@ -253,5 +253,17 @@ public sealed class EstablishmentAggregateBuilder
         return this;
     }
 
+    public EstablishmentAggregateBuilder WithFsmNumber(int? value)
+    {
+        _aggregate.FsmNumber = value;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithFsmPercentage(decimal? value)
+    {
+        _aggregate.FsmPercentage = value;
+        return this;
+    }
+
     public EstablishmentAggregate Build() => _aggregate;
 }
