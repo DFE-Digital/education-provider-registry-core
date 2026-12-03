@@ -194,5 +194,40 @@ public sealed class EstablishmentAggregateBuilder
         return this;
     }
 
+    public EstablishmentAggregateBuilder WithOpenedDate(DateOnly? openedDate)
+    {
+        _aggregate.OpenedDate = openedDate;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithClosedDate(DateOnly? closedDate)
+    {
+        _aggregate.ClosedDate = closedDate;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithEstablishmentTypeName(string? name)
+    {
+        _aggregate.EstablishmentTypeName = name;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithEducationPhaseName(string? name)
+    {
+        _aggregate.EducationPhaseName = name;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithGroupTypeName(string? groupTypeName)
+    {
+        _aggregate.GroupTypeName = groupTypeName;
+        return this;
+    }
+    public EstablishmentAggregateBuilder WithGroupOpenDate(DateOnly? groupOpenDate)
+    {
+        _aggregate.GroupOpenDate = groupOpenDate;
+        return this;
+    }
+
     public EstablishmentAggregate Build() => _aggregate;
 }

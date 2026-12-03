@@ -15,6 +15,26 @@ public sealed class EstablishmentReadModelToEstablishmentDetailsModelMapperStatu
     }
 
     [Fact]
+    public void Map_WithoutStatusCode_ReturnsNullStatus()
+    {
+        // Arrange
+        EstablishmentAggregate establishment =
+            EstablishmentAggregateBuilder.Create()
+                .WithStatusCode(null)
+                .Build();
+
+        EstablishmentReadModel input =
+            new(establishment, []);
+
+        // Act
+        EstablishmentDetailsModel result =
+            _mapper.Map(input);
+
+        // Assert
+        Assert.Null(result.Status);
+    }
+
+    [Fact]
     public void Map_WithStatusCode_MapsStatus()
     {
         // Arrange
@@ -33,25 +53,5 @@ public sealed class EstablishmentReadModelToEstablishmentDetailsModelMapperStatu
         // Assert
         Assert.NotNull(result.Status);
         Assert.Equal(1, (int)result.Status.Status);
-    }
-
-    [Fact]
-    public void Map_WithoutStatusCode_ReturnsNullStatus()
-    {
-        // Arrange
-        EstablishmentAggregate establishment =
-            EstablishmentAggregateBuilder.Create()
-                .WithStatusCode(null)
-                .Build();
-
-        EstablishmentReadModel input =
-            new(establishment, []);
-
-        // Act
-        EstablishmentDetailsModel result =
-            _mapper.Map(input);
-
-        // Assert
-        Assert.Null(result.Status);
     }
 }

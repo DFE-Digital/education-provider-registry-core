@@ -78,4 +78,86 @@ public sealed class EstablishmentReadModelToEstablishmentDetailsModelMapperGroup
         Assert.Equal("Test Group", result.Group.name);
         Assert.Equal("123", result.Group.uid);
     }
+
+    [Fact]
+    public void Map_WithoutGroupTypeName_MapsNullGroupType()
+    {
+        // Arrange
+        EstablishmentAggregate establishment =
+            EstablishmentAggregateBuilder.Create()
+                .WithGroupTypeName(null)
+                .Build();
+
+        EstablishmentReadModel input =
+            new(establishment, []);
+
+        // Act
+        EstablishmentDetailsModel result =
+            _mapper.Map(input);
+
+        // Assert
+        Assert.Null(result.GroupType);
+    }
+
+    [Fact]
+    public void Map_WithGroupTypeName_MapsGroupType()
+    {
+        // Arrange
+        EstablishmentAggregate establishment =
+            EstablishmentAggregateBuilder.Create()
+                .WithGroupTypeName("Multi-academy trust")
+                .Build();
+
+        EstablishmentReadModel input =
+            new(establishment, []);
+
+        // Act
+        EstablishmentDetailsModel result =
+            _mapper.Map(input);
+
+        // Assert
+        Assert.Equal("Multi-academy trust", result.GroupType);
+    }
+
+    [Fact]
+    public void Map_WithoutGroupOpenDate_MapsNullGroupOpenDate()
+    {
+        // Arrange
+        EstablishmentAggregate establishment =
+            EstablishmentAggregateBuilder.Create()
+                .WithGroupOpenDate(null)
+                .Build();
+
+        EstablishmentReadModel input =
+            new(establishment, []);
+
+        // Act
+        EstablishmentDetailsModel result =
+            _mapper.Map(input);
+
+        // Assert
+        Assert.Null(result.GroupOpenDate);
+    }
+
+    [Fact]
+    public void Map_WithGroupOpenDate_MapsGroupOpenDate()
+    {
+        // Arrange
+        DateOnly groupOpenDate = new(2018, 9, 1);
+
+        EstablishmentAggregate establishment =
+            EstablishmentAggregateBuilder.Create()
+                .WithGroupOpenDate(groupOpenDate)
+                .Build();
+
+        EstablishmentReadModel input =
+            new(establishment, []);
+
+        // Act
+        EstablishmentDetailsModel result =
+            _mapper.Map(input);
+
+        // Assert
+        Assert.Equal(groupOpenDate, result.GroupOpenDate);
+    }
 }
