@@ -3,6 +3,8 @@ using DfE.EducationProviderRegistry.Core.Query.Establishments.Application.Model;
 using DfE.EducationProviderRegistry.Core.Query.Establishments.Persistence.Mappers;
 using DfE.EducationProviderRegistry.Data.DatabaseModels.Models;
 
+namespace DfE.EducationProviderRegistry.Core.Query.UnitTests.Establishments.Persistence.Mappers;
+
 public sealed class EstablishmentReadModelToEstablishmentDetailsModelMapperSenTests
 {
     private readonly EstablishmentReadModelToEstablishmentDetailsModelMapper _mapper;
@@ -80,7 +82,7 @@ public sealed class EstablishmentReadModelToEstablishmentDetailsModelMapperSenTe
         string[] sen =
         [
             "Autistic spectrum disorder",
-            "Visual impairment"
+        "Visual impairment"
         ];
 
         EstablishmentAggregate establishment =
