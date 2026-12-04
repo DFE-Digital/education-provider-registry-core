@@ -1,10 +1,13 @@
-﻿using DfE.EducationProviderRegistry.Core.Query.Contracts.TestDoubles.Shared;
+﻿using System;
+using System.Collections.Generic;
+using System.Text;
+using DfE.EducationProviderRegistry.Core.Query.Contracts.TestDoubles.Shared;
 using DfE.EducationProviderRegistry.Core.Query.Groups.Application.Model;
 using DfE.EducationProviderRegistry.Core.Query.Shared;
 
 namespace DfE.EducationProviderRegistry.Core.Query.UnitTests.Groups.Application.Model;
 
-public sealed class TrusteeTests
+public sealed class GovernorTests
 {
     [Fact]
     public void Constructor_GivenNullId_ShouldThrowArgumentNullException()
@@ -13,10 +16,16 @@ public sealed class TrusteeTests
         GovernanceIdentifier id = null!;
         Name name = NameTestDoubles.Create();
         string role = "Trustee";
+        int roleOrder = 40;
         DateOnly startDate = new(2024, 01, 01);
 
-        Func<Trustee> construct = () =>
-            new Trustee(id, name, role, startDate);
+        Func<Governor> construct = () =>
+            new Governor(
+                id,
+                name,
+                role,
+                roleOrder,
+                startDate);
 
         // Act & Assert
         Assert.Throws<ArgumentNullException>(construct);
@@ -29,10 +38,16 @@ public sealed class TrusteeTests
         GovernanceIdentifier id = GovernanceIdentifierTestDoubles.Create();
         Name name = null!;
         string role = "Trustee";
+        int roleOrder = 40;
         DateOnly startDate = new(2024, 01, 01);
 
-        Func<Trustee> construct = () =>
-            new Trustee(id, name, role, startDate);
+        Func<Governor> construct = () =>
+            new Governor(
+                id,
+                name,
+                role,
+                roleOrder,
+                startDate);
 
         // Act & Assert
         Assert.Throws<ArgumentNullException>(construct);
@@ -47,10 +62,16 @@ public sealed class TrusteeTests
         // Arrange
         GovernanceIdentifier id = GovernanceIdentifierTestDoubles.Create();
         Name name = NameTestDoubles.Create();
+        int roleOrder = 40;
         DateOnly startDate = new(2024, 01, 01);
 
-        Func<Trustee> construct = () =>
-            new Trustee(id, name, role!, startDate);
+        Func<Governor> construct = () =>
+            new Governor(
+                id,
+                name,
+                role!,
+                roleOrder,
+                startDate);
 
         // Act & Assert
         Assert.ThrowsAny<ArgumentException>(construct);
@@ -63,29 +84,32 @@ public sealed class TrusteeTests
         GovernanceIdentifier id = GovernanceIdentifierTestDoubles.Create();
         Name name = NameTestDoubles.Create();
         string role = "Chief Financial Officer";
+        int roleOrder = 70;
         string title = "Mrs";
         string appointedBy = "Appointed by academy members";
         DateOnly startDate = new(2024, 01, 01);
         DateOnly endDate = new(2028, 01, 01);
 
         // Act
-        Trustee trustee = new(
+        Governor governor = new(
             id,
             name,
             role,
+            roleOrder,
             startDate,
             endDate,
             title,
             appointedBy);
 
         // Assert
-        Assert.Equal(id, trustee.Id);
-        Assert.Equal(name, trustee.Name);
-        Assert.Equal(role, trustee.Role);
-        Assert.Equal(title, trustee.Title);
-        Assert.Equal(appointedBy, trustee.AppointedBy);
-        Assert.Equal(startDate, trustee.StartDate);
-        Assert.Equal(endDate, trustee.EndDate);
+        Assert.Equal(id, governor.Id);
+        Assert.Equal(name, governor.Name);
+        Assert.Equal(role, governor.Role);
+        Assert.Equal(roleOrder, governor.RoleOrder);
+        Assert.Equal(title, governor.Title);
+        Assert.Equal(appointedBy, governor.AppointedBy);
+        Assert.Equal(startDate, governor.StartDate);
+        Assert.Equal(endDate, governor.EndDate);
     }
 
     [Fact]
@@ -95,15 +119,21 @@ public sealed class TrusteeTests
         GovernanceIdentifier id = GovernanceIdentifierTestDoubles.Create();
         Name name = NameTestDoubles.Create();
         string role = "Trustee";
+        int roleOrder = 40;
         DateOnly startDate = new(2024, 01, 01);
 
         // Act
-        Trustee trustee = new(id, name, role, startDate);
+        Governor governor = new(
+            id,
+            name,
+            role,
+            roleOrder,
+            startDate);
 
         // Assert
-        Assert.Null(trustee.Title);
-        Assert.Null(trustee.AppointedBy);
-        Assert.Null(trustee.EndDate);
+        Assert.Null(governor.Title);
+        Assert.Null(governor.AppointedBy);
+        Assert.Null(governor.EndDate);
     }
 
     [Fact]
@@ -113,24 +143,27 @@ public sealed class TrusteeTests
         GovernanceIdentifier id = GovernanceIdentifierTestDoubles.Create();
         Name name = NameTestDoubles.Create();
         string role = "Trustee";
+        int roleOrder = 40;
         string title = "Mr";
         string appointedBy = "Appointed by academy members";
         DateOnly startDate = new(2024, 01, 01);
         DateOnly endDate = new(2028, 01, 01);
 
-        Trustee first = new(
+        Governor first = new(
             id,
             name,
             role,
+            roleOrder,
             startDate,
             endDate,
             title,
             appointedBy);
 
-        Trustee second = new(
+        Governor second = new(
             id,
             name,
             role,
+            roleOrder,
             startDate,
             endDate,
             title,
@@ -144,16 +177,18 @@ public sealed class TrusteeTests
     public void Equality_GivenDifferentId_ShouldNotBeEqual()
     {
         // Arrange
-        Trustee first = new(
+        Governor first = new(
             GovernanceIdentifierTestDoubles.Create("1234567"),
             NameTestDoubles.Create(),
             "Trustee",
+            40,
             new DateOnly(2024, 01, 01));
 
-        Trustee second = new(
+        Governor second = new(
             GovernanceIdentifierTestDoubles.Create("7654321"),
             NameTestDoubles.Create(),
             "Trustee",
+            40,
             new DateOnly(2024, 01, 01));
 
         // Act & Assert
@@ -164,16 +199,18 @@ public sealed class TrusteeTests
     public void Equality_GivenDifferentName_ShouldNotBeEqual()
     {
         // Arrange
-        Trustee first = new(
+        Governor first = new(
             GovernanceIdentifierTestDoubles.Create(),
             NameTestDoubles.Create("Name1"),
             "Trustee",
+            40,
             new DateOnly(2024, 01, 01));
 
-        Trustee second = new(
+        Governor second = new(
             GovernanceIdentifierTestDoubles.Create(),
             NameTestDoubles.Create("Name2"),
             "Trustee",
+            40,
             new DateOnly(2024, 01, 01));
 
         // Act & Assert
@@ -184,16 +221,40 @@ public sealed class TrusteeTests
     public void Equality_GivenDifferentRole_ShouldNotBeEqual()
     {
         // Arrange
-        Trustee first = new(
+        Governor first = new(
             GovernanceIdentifierTestDoubles.Create(),
             NameTestDoubles.Create(),
             "Trustee",
+            40,
             new DateOnly(2024, 01, 01));
 
-        Trustee second = new(
+        Governor second = new(
             GovernanceIdentifierTestDoubles.Create(),
             NameTestDoubles.Create(),
             "Accounting Officer",
+            40,
+            new DateOnly(2024, 01, 01));
+
+        // Act & Assert
+        Assert.NotEqual(first, second);
+    }
+
+    [Fact]
+    public void Equality_GivenDifferentRoleOrder_ShouldNotBeEqual()
+    {
+        // Arrange
+        Governor first = new(
+            GovernanceIdentifierTestDoubles.Create(),
+            NameTestDoubles.Create(),
+            "Trustee",
+            40,
+            new DateOnly(2024, 01, 01));
+
+        Governor second = new(
+            GovernanceIdentifierTestDoubles.Create(),
+            NameTestDoubles.Create(),
+            "Trustee",
+            50,
             new DateOnly(2024, 01, 01));
 
         // Act & Assert
@@ -204,16 +265,18 @@ public sealed class TrusteeTests
     public void Equality_GivenDifferentStartDate_ShouldNotBeEqual()
     {
         // Arrange
-        Trustee first = new(
+        Governor first = new(
             GovernanceIdentifierTestDoubles.Create(),
             NameTestDoubles.Create(),
             "Trustee",
+            40,
             new DateOnly(2024, 01, 01));
 
-        Trustee second = new(
+        Governor second = new(
             GovernanceIdentifierTestDoubles.Create(),
             NameTestDoubles.Create(),
             "Trustee",
+            40,
             new DateOnly(2025, 01, 01));
 
         // Act & Assert
@@ -224,17 +287,19 @@ public sealed class TrusteeTests
     public void Equality_GivenDifferentEndDate_ShouldNotBeEqual()
     {
         // Arrange
-        Trustee first = new(
+        Governor first = new(
             GovernanceIdentifierTestDoubles.Create(),
             NameTestDoubles.Create(),
             "Trustee",
+            40,
             new DateOnly(2024, 01, 01),
             new DateOnly(2028, 01, 01));
 
-        Trustee second = new(
+        Governor second = new(
             GovernanceIdentifierTestDoubles.Create(),
             NameTestDoubles.Create(),
             "Trustee",
+            40,
             new DateOnly(2024, 01, 01),
             new DateOnly(2029, 01, 01));
 
@@ -246,17 +311,19 @@ public sealed class TrusteeTests
     public void Equality_GivenDifferentTitle_ShouldNotBeEqual()
     {
         // Arrange
-        Trustee first = new(
+        Governor first = new(
             GovernanceIdentifierTestDoubles.Create(),
             NameTestDoubles.Create(),
             "Trustee",
+            40,
             new DateOnly(2024, 01, 01),
             title: "Mr");
 
-        Trustee second = new(
+        Governor second = new(
             GovernanceIdentifierTestDoubles.Create(),
             NameTestDoubles.Create(),
             "Trustee",
+            40,
             new DateOnly(2024, 01, 01),
             title: "Mrs");
 
@@ -268,17 +335,19 @@ public sealed class TrusteeTests
     public void Equality_GivenDifferentAppointedBy_ShouldNotBeEqual()
     {
         // Arrange
-        Trustee first = new(
+        Governor first = new(
             GovernanceIdentifierTestDoubles.Create(),
             NameTestDoubles.Create(),
             "Trustee",
+            40,
             new DateOnly(2024, 01, 01),
             appointedBy: "Appointed by academy members");
 
-        Trustee second = new(
+        Governor second = new(
             GovernanceIdentifierTestDoubles.Create(),
             NameTestDoubles.Create(),
             "Trustee",
+            40,
             new DateOnly(2024, 01, 01),
             appointedBy: "Appointed by GB/board");
 

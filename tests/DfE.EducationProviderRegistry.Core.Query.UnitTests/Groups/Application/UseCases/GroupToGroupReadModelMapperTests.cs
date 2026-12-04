@@ -12,24 +12,10 @@ namespace DfE.EducationProviderRegistry.Core.Query.UnitTests.Groups.Application.
 public sealed class GroupToGroupReadModelMapperTests
 {
     [Fact]
-    public void Constructor_Should_Throw_When_MemberMapper_Is_Null()
+    public void Constructor_Should_Throw_When_GovernorMapper_Is_Null()
     {
         // Arrange
         Func<GroupToGroupReadModelMapper> construct = () => new(
-            null!,
-            CreateTrusteeMapperMock().Object,
-            CreateEstablishmentMapperMock().Object);
-
-        // Act & Assert
-        Assert.Throws<ArgumentNullException>(construct);
-    }
-
-    [Fact]
-    public void Constructor_Should_Throw_When_TrusteeMapper_Is_Null()
-    {
-        // Arrange
-        Func<GroupToGroupReadModelMapper> construct = () => new(
-            CreateMemberMapperMock().Object,
             null!,
             CreateEstablishmentMapperMock().Object);
 
@@ -42,8 +28,7 @@ public sealed class GroupToGroupReadModelMapperTests
     {
         // Arrange
         Func<GroupToGroupReadModelMapper> construct = () => new(
-            CreateMemberMapperMock().Object,
-            CreateTrusteeMapperMock().Object,
+            CreateGovernorMapperMock().Object,
             null!);
 
         // Act & Assert
@@ -55,8 +40,7 @@ public sealed class GroupToGroupReadModelMapperTests
     {
         // Arrange
         GroupToGroupReadModelMapper sut = new(
-            CreateMemberMapperMock().Object,
-            CreateTrusteeMapperMock().Object,
+            CreateGovernorMapperMock().Object,
             CreateEstablishmentMapperMock().Object);
 
         Func<GroupReadModel> act = () => sut.Map(null!);
@@ -69,22 +53,17 @@ public sealed class GroupToGroupReadModelMapperTests
     public void Map_Should_Map_All_Properties()
     {
         // Arrange
-        MemberReadModel[] memberReadModels = [];
-        TrusteeReadModel[] trusteeReadModels = [];
+        GovernorReadModel[] governorReadModels = [];
         EstablishmentReadModel[] establishmentReadModels = [];
 
-        Mock<IMapper<IEnumerable<Member>, IReadOnlyCollection<MemberReadModel>>> memberMapper =
-            CreateMemberMapperMock(memberReadModels);
-
-        Mock<IMapper<IEnumerable<Trustee>, IReadOnlyCollection<TrusteeReadModel>>> trusteeMapper =
-            CreateTrusteeMapperMock(trusteeReadModels);
+        Mock<IMapper<IEnumerable<Governor>, IReadOnlyCollection<GovernorReadModel>>> governorMapper =
+            CreateGovernorMapperMock(governorReadModels);
 
         Mock<IMapper<IEnumerable<Establishment>, IReadOnlyCollection<EstablishmentReadModel>>> establishmentMapper =
             CreateEstablishmentMapperMock(establishmentReadModels);
 
         GroupToGroupReadModelMapper sut = new(
-            memberMapper.Object,
-            trusteeMapper.Object,
+            governorMapper.Object,
             establishmentMapper.Object);
 
         SiteAddressModel stubAddress = AddressTestDoubles.Generate();
@@ -104,8 +83,7 @@ public sealed class GroupToGroupReadModelMapperTests
             .WithGroupStatus("Closed", new(2020, 10, 10))
             .WithType(name: "mat", code: "02")
             .WithEstablishments(EstablishmentTestDoubles.Create(3))
-            .WithMembers(MemberTestDoubles.Create(5))
-            .WithTrustees(TrusteeTestDoubles.Create(7))
+            .WithGovernors(GovernorTestDoubles.Create(5))
             .Build();
 
         // Act
@@ -125,8 +103,7 @@ public sealed class GroupToGroupReadModelMapperTests
         Assert.Equal("Closed on 10 October 2020", result.Status);
 
         Assert.Same(establishmentReadModels, result.Establishments);
-        Assert.Same(memberReadModels, result.Members);
-        Assert.Same(trusteeReadModels, result.Trustees);
+        Assert.Same(governorReadModels, result.Governors);
     }
 
     [Fact]
@@ -134,8 +111,7 @@ public sealed class GroupToGroupReadModelMapperTests
     {
         // Arrange
         GroupToGroupReadModelMapper sut = new(
-            CreateMemberMapperMock().Object,
-            CreateTrusteeMapperMock().Object,
+            CreateGovernorMapperMock().Object,
             CreateEstablishmentMapperMock().Object);
 
         Group input = new GroupBuilder()
@@ -160,8 +136,7 @@ public sealed class GroupToGroupReadModelMapperTests
             CreateEstablishmentMapperMock();
 
         GroupToGroupReadModelMapper sut = new(
-            CreateMemberMapperMock().Object,
-            CreateTrusteeMapperMock().Object,
+            CreateGovernorMapperMock().Object,
             establishmentMapper.Object);
 
         Group input = new GroupBuilder()
@@ -176,66 +151,34 @@ public sealed class GroupToGroupReadModelMapperTests
     }
 
     [Fact]
-    public void Map_Should_Call_MemberMapper()
+    public void Map_Should_Call_GovernorMapper()
     {
         // Arrange
-        IReadOnlyCollection<Member> members = MemberTestDoubles.Create(count: 10);
+        IReadOnlyCollection<Governor> governors =
+            GovernorTestDoubles.Create(count: 10);
 
-        Mock<IMapper<IEnumerable<Member>, IReadOnlyCollection<MemberReadModel>>> memberMapper =
-            CreateMemberMapperMock();
+        Mock<IMapper<IEnumerable<Governor>, IReadOnlyCollection<GovernorReadModel>>> governorMapper =
+            CreateGovernorMapperMock();
 
         GroupToGroupReadModelMapper sut = new(
-            memberMapper.Object,
-            CreateTrusteeMapperMock().Object,
+            governorMapper.Object,
             CreateEstablishmentMapperMock().Object);
 
         Group input = new GroupBuilder()
-            .WithMembers(members)
+            .WithGovernors(governors)
             .Build();
 
         // Act
         sut.Map(input);
 
         // Assert
-        memberMapper.VerifyMapperCalledWith(members);
+        governorMapper.VerifyMapperCalledWith(governors);
     }
 
-    [Fact]
-    public void Map_Should_Call_TrusteeMapper()
+    private static Mock<IMapper<IEnumerable<Governor>, IReadOnlyCollection<GovernorReadModel>>> CreateGovernorMapperMock(
+        GovernorReadModel[]? mapOut = null)
     {
-        // Arrange
-        IReadOnlyCollection<Trustee> trustees = TrusteeTestDoubles.Create(count: 20);
-
-        Mock<IMapper<IEnumerable<Trustee>, IReadOnlyCollection<TrusteeReadModel>>> trusteeMapper =
-            CreateTrusteeMapperMock();
-
-        GroupToGroupReadModelMapper sut = new(
-            CreateMemberMapperMock().Object,
-            trusteeMapper.Object,
-            CreateEstablishmentMapperMock().Object);
-
-        Group input = new GroupBuilder()
-            .WithTrustees(trustees)
-            .Build();
-
-        // Act
-        sut.Map(input);
-
-        // Assert
-        trusteeMapper.VerifyMapperCalledWith(trustees);
-    }
-
-    private static Mock<IMapper<IEnumerable<Trustee>, IReadOnlyCollection<TrusteeReadModel>>> CreateTrusteeMapperMock(
-        TrusteeReadModel[]? mapOut = null)
-    {
-        return IMapperTestDouble.Map<IEnumerable<Trustee>, IReadOnlyCollection<TrusteeReadModel>>(
-            mapOut ?? []);
-    }
-
-    private static Mock<IMapper<IEnumerable<Member>, IReadOnlyCollection<MemberReadModel>>> CreateMemberMapperMock(
-        MemberReadModel[]? mapOut = null)
-    {
-        return IMapperTestDouble.Map<IEnumerable<Member>, IReadOnlyCollection<MemberReadModel>>(
+        return IMapperTestDouble.Map<IEnumerable<Governor>, IReadOnlyCollection<GovernorReadModel>>(
             mapOut ?? []);
     }
 

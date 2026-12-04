@@ -5,20 +5,21 @@ using DfE.EducationProviderRegistry.Data.DatabaseModels.Models;
 
 namespace DfE.EducationProviderRegistry.Core.Query.Groups.Persistence.Mappers;
 
-internal sealed class GroupGovernorAggregateToMembersMapper :
-    IMapper<IEnumerable<GroupGovernorAggregate>, IReadOnlyCollection<Member>>
+internal sealed class GroupGovernorAggregateToGovernorsMapper :
+    IMapper<IEnumerable<GroupGovernorAggregate>, IReadOnlyCollection<Governor>>
 {
-    public IReadOnlyCollection<Member> Map(
+    public IReadOnlyCollection<Governor> Map(
         IEnumerable<GroupGovernorAggregate> input)
     {
         ArgumentNullException.ThrowIfNull(input);
 
         return input
-            .Where(governor => governor.Role == "Member")
             .OrderBy(governor => governor.RoleOrder)
-            .Select(governor => new Member(
+            .Select(governor => new Governor(
                 id: new GovernanceIdentifier(governor.GovernorId),
                 name: GroupGovernorAggregateNameMapper.CreateName(governor),
+                role: governor.Role,
+                roleOrder: governor.RoleOrder,
                 startDate: governor.AppointmentStartDate,
                 endDate: governor.AppointmentEndDate,
                 title: governor.Title,

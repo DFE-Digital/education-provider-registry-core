@@ -15,8 +15,7 @@ public sealed class GroupBuilder
     private SiteAddressModel _address = AddressTestDoubles.Generate();
     private GroupStatus? _status = new("Open", new(2025, 01, 02), new(2025, 01, 02), null);
 
-    private IEnumerable<Member> _members = [];
-    private IEnumerable<Trustee> _trustees = [];
+    private List<Governor> _governors = [];
     private IEnumerable<Establishment> _establishments = [];
 
     public GroupBuilder WithName(string value)
@@ -81,15 +80,9 @@ public sealed class GroupBuilder
         return this;
     }
 
-    public GroupBuilder WithMembers(IEnumerable<Member> members)
+    public GroupBuilder WithGovernors(IEnumerable<Governor> governors)
     {
-        _members = members;
-        return this;
-    }
-
-    public GroupBuilder WithTrustees(IEnumerable<Trustee> trustees)
-    {
-        _trustees = trustees;
+        _governors = [.. governors];
         return this;
     }
 
@@ -110,8 +103,7 @@ public sealed class GroupBuilder
                 new Ukprn(_ukprn),
                 new CompaniesHouseId(_companiesHouseId)),
             composition: new GroupComposition(
-                members: _members,
-                trustees: _trustees,
+                governors: _governors,
                 establishments: _establishments),
             characteristics: new GroupCharacteristics(
                 new(_name),

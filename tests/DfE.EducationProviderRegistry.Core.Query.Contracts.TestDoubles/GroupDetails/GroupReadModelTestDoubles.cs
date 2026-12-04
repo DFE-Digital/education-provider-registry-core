@@ -18,8 +18,7 @@ public static class GroupReadModelTestDoubles
             TypeName = "Multi-academy trust",
             TypeCode = "02",
             Establishments = [],
-            Members = MemberReadModelTestDoubles.Create(count: 9),
-            Trustees = TrusteeReadModelTestDoubles.Create(count: 13)
+            Governors = GovernorReadModelTestDoubles.Create(count: 13)
         };
     }
 }
