@@ -2,12 +2,13 @@
 
 namespace DfE.EducationProviderRegistry.Core.Query.Groups.Application.Model;
 
-public sealed record Trustee
+public sealed record Governor
 {
-    public Trustee(
+    public Governor(
         GovernanceIdentifier id,
         Name name,
         string role,
+        int roleOrder,
         DateOnly startDate,
         DateOnly? endDate = null,
         string? title = null,
@@ -20,6 +21,7 @@ public sealed record Trustee
         Id = id;
         Name = name;
         Role = role;
+        RoleOrder = roleOrder;
         StartDate = startDate;
         EndDate = endDate;
         Title = title;
@@ -27,10 +29,18 @@ public sealed record Trustee
     }
 
     public GovernanceIdentifier Id { get; }
+
     public Name Name { get; }
-    public string? Title { get; }
+
     public string Role { get; }
+
+    public int RoleOrder { get; }
+
+    public string? Title { get; }
+
     public string? AppointedBy { get; }
+
     public DateOnly StartDate { get; }
+
     public DateOnly? EndDate { get; }
 }

@@ -1,6 +1,5 @@
 ﻿using DfE.Core.Libraries.CrossCutting.Mapper;
 using DfE.EducationProviderRegistry.Core.Query.Contracts.TestDoubles.Groups;
-using DfE.EducationProviderRegistry.Core.Query.Contracts.TestDoubles.Shared;
 using DfE.EducationProviderRegistry.Core.Query.Groups.Application.Model;
 using DfE.EducationProviderRegistry.Core.Query.Groups.Persistence;
 using DfE.EducationProviderRegistry.Core.Query.Groups.Persistence.Mappers;
@@ -15,74 +14,22 @@ public sealed class GroupMappingContextToGroupMapperTests
     public void Constructor_Should_Throw_When_EstablishmentMapper_Is_Null()
     {
         // Arrange
-        Mock<
-            IMapper<
-                IEnumerable<GroupGovernorAggregate>,
-                IReadOnlyCollection<Member>>> memberMapper =
-                    CreateMemberMapperMock();
-
-        Mock<
-            IMapper<
-                IEnumerable<GroupGovernorAggregate>,
-                IReadOnlyCollection<Trustee>>> trusteeMapper =
-                    CreateTrusteeMapperMock();
-
         Func<GroupMappingContextToGroupMapper> construct = () =>
             new(
                 null!,
-                memberMapper.Object,
-                trusteeMapper.Object);
+                CreateGovernorMapperMock().Object);
 
         // Act & Assert
         Assert.Throws<ArgumentNullException>(construct);
     }
 
     [Fact]
-    public void Constructor_Should_Throw_When_MemberMapper_Is_Null()
+    public void Constructor_Should_Throw_When_GovernorMapper_Is_Null()
     {
         // Arrange
-        Mock<
-            IMapper<
-                IEnumerable<GroupEstablishmentAggregate>,
-                IReadOnlyCollection<Establishment>>> establishmentMapper =
-                    CreateEstablishmentMapperMock();
-
-        Mock<
-            IMapper<
-                IEnumerable<GroupGovernorAggregate>,
-                IReadOnlyCollection<Trustee>>> trusteeMapper =
-                    CreateTrusteeMapperMock();
-
         Func<GroupMappingContextToGroupMapper> construct = () =>
             new(
-                establishmentMapper.Object,
-                null!,
-                trusteeMapper.Object);
-
-        // Act & Assert
-        Assert.Throws<ArgumentNullException>(construct);
-    }
-
-    [Fact]
-    public void Constructor_Should_Throw_When_TrusteeMapper_Is_Null()
-    {
-        // Arrange
-        Mock<
-            IMapper<
-                IEnumerable<GroupEstablishmentAggregate>,
-                IReadOnlyCollection<Establishment>>> establishmentMapper =
-                    CreateEstablishmentMapperMock();
-
-        Mock<
-            IMapper<
-                IEnumerable<GroupGovernorAggregate>,
-                IReadOnlyCollection<Member>>> memberMapper =
-                    CreateMemberMapperMock();
-
-        Func<GroupMappingContextToGroupMapper> construct = () =>
-            new(
-                establishmentMapper.Object,
-                memberMapper.Object,
+                CreateEstablishmentMapperMock().Object,
                 null!);
 
         // Act & Assert
@@ -207,51 +154,44 @@ public sealed class GroupMappingContextToGroupMapperTests
         IReadOnlyCollection<Establishment> establishments =
             EstablishmentTestDoubles.Create(3);
 
-        IReadOnlyCollection<Member> members =
+        IReadOnlyCollection<Governor> governors =
         [
-            new(
-                GovernanceIdentifierTestDoubles.Create("1000205"),
-                NameTestDoubles.Create("David Evans"),
-                new DateOnly(2016, 12, 05),
-                new DateOnly(2028, 08, 27),
-                "Mr",
-                "Appointed by academy members")
-        ];
+            GovernorTestDoubles.CreateWith(
+                id: "1000205",
+                name: "David Evans",
+                role: "Member",
+                roleOrder: 50,
+                startDate: new DateOnly(2016, 12, 5),
+                endDate: new DateOnly(2028, 8, 27),
+                title: "Mr",
+                appointedBy: "Appointed by academy members"),
 
-        IReadOnlyCollection<Trustee> trustees =
-        [
-            new(
-                GovernanceIdentifierTestDoubles.Create("1548386"),
-                NameTestDoubles.Create("Simon Sanger-Anderson"),
-                "Chair of Trustees",
-                new DateOnly(2016, 12, 05),
-                new DateOnly(2026, 08, 27),
-                "Mr",
-                "Appointed by trustees")
+            GovernorTestDoubles.CreateWith(
+                id: "1548386",
+                name: "Simon Sanger-Anderson",
+                role: "Chair of Trustees",
+                roleOrder: 30,
+                startDate: new DateOnly(2016, 12, 5),
+                endDate: new DateOnly(2026, 8, 27),
+                title: "Mr",
+                appointedBy: "Appointed by trustees")
         ];
 
         Mock<
             IMapper<
                 IEnumerable<GroupEstablishmentAggregate>,
                 IReadOnlyCollection<Establishment>>> establishmentMapper =
-                    CreateEstablishmentMapperMock(establishments);
+            CreateEstablishmentMapperMock(establishments);
 
         Mock<
             IMapper<
                 IEnumerable<GroupGovernorAggregate>,
-                IReadOnlyCollection<Member>>> memberMapper =
-                    CreateMemberMapperMock(members);
-
-        Mock<
-            IMapper<
-                IEnumerable<GroupGovernorAggregate>,
-                IReadOnlyCollection<Trustee>>> trusteeMapper =
-                    CreateTrusteeMapperMock(trustees);
+                IReadOnlyCollection<Governor>>> governorMapper =
+            CreateGovernorMapperMock(governors);
 
         GroupMappingContextToGroupMapper sut = new(
             establishmentMapper.Object,
-            memberMapper.Object,
-            trusteeMapper.Object);
+            governorMapper.Object);
 
         GroupAggregate group = GroupAggregateBuilder.Create()
             .Build();
@@ -279,8 +219,7 @@ public sealed class GroupMappingContextToGroupMapperTests
 
         // Assert
         Assert.Equal(establishments, result.Establishments);
-        Assert.Equal(members, result.Members);
-        Assert.Equal(trustees, result.Trustees);
+        Assert.Equal(governors, result.Governors);
     }
 
     [Fact]
@@ -297,12 +236,11 @@ public sealed class GroupMappingContextToGroupMapperTests
             IMapper<
                 IEnumerable<GroupEstablishmentAggregate>,
                 IReadOnlyCollection<Establishment>>> establishmentMapper =
-                    CreateEstablishmentMapperMock();
+            CreateEstablishmentMapperMock();
 
         GroupMappingContextToGroupMapper sut = new(
             establishmentMapper.Object,
-            CreateMemberMapperMock().Object,
-            CreateTrusteeMapperMock().Object);
+            CreateGovernorMapperMock().Object);
 
         GroupAggregate group = GroupAggregateBuilder.Create()
             .Build();
@@ -319,7 +257,7 @@ public sealed class GroupMappingContextToGroupMapperTests
     }
 
     [Fact]
-    public void Map_Should_Call_MemberMapper()
+    public void Map_Should_Call_GovernorMapper()
     {
         // Arrange
         GroupGovernorAggregate[] governorAggregates =
@@ -331,13 +269,12 @@ public sealed class GroupMappingContextToGroupMapperTests
         Mock<
             IMapper<
                 IEnumerable<GroupGovernorAggregate>,
-                IReadOnlyCollection<Member>>> memberMapper =
-                    CreateMemberMapperMock();
+                IReadOnlyCollection<Governor>>> governorMapper =
+            CreateGovernorMapperMock();
 
         GroupMappingContextToGroupMapper sut = new(
             CreateEstablishmentMapperMock().Object,
-            memberMapper.Object,
-            CreateTrusteeMapperMock().Object);
+            governorMapper.Object);
 
         GroupAggregate group = GroupAggregateBuilder.Create()
             .Build();
@@ -350,42 +287,7 @@ public sealed class GroupMappingContextToGroupMapperTests
         sut.Map(input);
 
         // Assert
-        memberMapper.VerifyMapperCalledWith(governorAggregates);
-    }
-
-    [Fact]
-    public void Map_Should_Call_TrusteeMapper()
-    {
-        // Arrange
-        GroupGovernorAggregate[] governorAggregates =
-        [
-            new(),
-            new()
-        ];
-
-        Mock<
-            IMapper<
-                IEnumerable<GroupGovernorAggregate>,
-                IReadOnlyCollection<Trustee>>> trusteeMapper =
-                    CreateTrusteeMapperMock();
-
-        GroupMappingContextToGroupMapper sut = new(
-            CreateEstablishmentMapperMock().Object,
-            CreateMemberMapperMock().Object,
-            trusteeMapper.Object);
-
-        GroupAggregate group = GroupAggregateBuilder.Create()
-            .Build();
-
-        GroupMappingContext input = CreateMappingContext(
-            group,
-            governors: governorAggregates);
-
-        // Act
-        sut.Map(input);
-
-        // Assert
-        trusteeMapper.VerifyMapperCalledWith(governorAggregates);
+        governorMapper.VerifyMapperCalledWith(governorAggregates);
     }
 
     [Fact]
@@ -521,8 +423,7 @@ public sealed class GroupMappingContextToGroupMapperTests
     {
         return new(
             CreateEstablishmentMapperMock().Object,
-            CreateMemberMapperMock().Object,
-            CreateTrusteeMapperMock().Object);
+            CreateGovernorMapperMock().Object);
     }
 
     private static GroupMappingContext CreateMappingContext(
@@ -552,26 +453,13 @@ public sealed class GroupMappingContextToGroupMapperTests
     private static Mock<
         IMapper<
             IEnumerable<GroupGovernorAggregate>,
-            IReadOnlyCollection<Member>>>
-        CreateMemberMapperMock(
-            IReadOnlyCollection<Member>? mapOut = null)
+            IReadOnlyCollection<Governor>>>
+        CreateGovernorMapperMock(
+            IReadOnlyCollection<Governor>? mapOut = null)
     {
         return IMapperTestDouble.Map<
             IEnumerable<GroupGovernorAggregate>,
-            IReadOnlyCollection<Member>>(
-                mapOut ?? []);
-    }
-
-    private static Mock<
-        IMapper<
-            IEnumerable<GroupGovernorAggregate>,
-            IReadOnlyCollection<Trustee>>>
-        CreateTrusteeMapperMock(
-            IReadOnlyCollection<Trustee>? mapOut = null)
-    {
-        return IMapperTestDouble.Map<
-            IEnumerable<GroupGovernorAggregate>,
-            IReadOnlyCollection<Trustee>>(
+            IReadOnlyCollection<Governor>>(
                 mapOut ?? []);
     }
 }

@@ -3,17 +3,14 @@
 public sealed record GroupComposition
 {
     public GroupComposition(
-        IEnumerable<Member>? members = null,
-        IEnumerable<Trustee>? trustees = null,
+        IEnumerable<Governor>? governors = null,
         IEnumerable<Establishment>? establishments = null)
     {
-        Members = members?.ToList() ?? [];
-        Trustees = trustees?.ToList() ?? [];
+        Governors = governors?.ToList() ?? [];
         Establishments = establishments?.ToList() ?? [];
     }
 
-    public IReadOnlyCollection<Member> Members { get; }
-    public IReadOnlyCollection<Trustee> Trustees { get; }
+    public IReadOnlyCollection<Governor> Governors { get; }
     public IReadOnlyCollection<Establishment> Establishments { get; }
 
     public bool Equals(GroupComposition? other)
@@ -23,8 +20,7 @@ public sealed record GroupComposition
             return false;
         }
 
-        return Members.SequenceEqual(other.Members)
-            && Trustees.SequenceEqual(other.Trustees)
+        return Governors.SequenceEqual(other.Governors)
             && Establishments.SequenceEqual(other.Establishments);
     }
 
@@ -32,15 +28,9 @@ public sealed record GroupComposition
     {
         HashCode hash = new();
 
-        foreach (Member member in Members)
+        foreach (Governor governor in Governors)
         {
-            hash.Add(member);
-        }
-
-
-        foreach (Trustee trustee in Trustees)
-        {
-            hash.Add(trustee);
+            hash.Add(governor);
         }
 
         foreach (Establishment establishment in Establishments)
