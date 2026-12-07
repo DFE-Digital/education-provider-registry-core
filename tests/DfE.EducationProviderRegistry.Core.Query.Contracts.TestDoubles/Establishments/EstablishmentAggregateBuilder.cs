@@ -68,6 +68,12 @@ public sealed class EstablishmentAggregateBuilder
         return this;
     }
 
+    public EstablishmentAggregateBuilder WithUkprn(string? ukprn)
+    {
+        _aggregate.Ukprn = ukprn;
+        return this;
+    }
+
     public EstablishmentAggregateBuilder WithName(string name)
     {
         _aggregate.Name = name;
@@ -179,6 +185,12 @@ public sealed class EstablishmentAggregateBuilder
     public EstablishmentAggregateBuilder WithStatusCode(EstablishmentStatus? code)
     {
         _aggregate.StatusCode = code is null ? null : (int)code;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithStatusDate(DateOnly? statusDate)
+    {
+        _aggregate.StatusDate = statusDate;
         return this;
     }
 

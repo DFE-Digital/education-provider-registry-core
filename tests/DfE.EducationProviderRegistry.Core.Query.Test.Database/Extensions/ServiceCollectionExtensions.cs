@@ -12,7 +12,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddEducationProviderRegistryDatabaseFixture(this IServiceCollection services)
     {
         services.AddSingleton<ISeedDataHandler<IEnumerable<SearchAggregate>, SearchableSearchAggregates>, SearchAggregateCollectionSeedHandler>();
-        services.AddSingleton<ISeedDataHandler<IEnumerable<EstablishmentAggregate>, EstablishmentAggregates>, EstablishmentAggregateSeeder>();
+        services.AddSingleton<ISeedDataHandler<IEnumerable<EstablishmentAggregateSeedData>, EstablishmentAggregates>, EstablishmentAggregateSeeder>();
         services.AddSingleton<ISeedDataHandler<IEnumerable<GroupAggregate>, GroupAggregates>, GroupAggregateSeeder>();
         services.AddScoped<EducationProviderRegistryDatabaseFixture>();
 
