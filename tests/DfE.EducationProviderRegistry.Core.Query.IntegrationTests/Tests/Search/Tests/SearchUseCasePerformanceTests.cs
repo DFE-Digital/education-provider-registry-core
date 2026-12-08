@@ -1,6 +1,6 @@
 ﻿using System.Diagnostics;
+using DfE.EducationProviderRegistry.Core.Query.Download.Search.Application.UseCases.Request;
 using DfE.EducationProviderRegistry.Core.Query.IntegrationTests.Tests.Search.Request;
-using DfE.EducationProviderRegistry.Core.Query.Search.Application.UseCases.Request;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.UseCases.Response;
 using DfE.EducationProviderRegistry.Core.Query.Test.Database.Observer.Postgres;
 
@@ -61,7 +61,7 @@ public sealed class SearchUseCasePerformanceTests : SearchUseCaseMatchesResultsT
 
         await DatabaseFixture.SeedAsync<IEnumerable<SearchAggregate>, SearchableSearchAggregates>(establishments, ct);
 
-        SearchRequest request =
+        SearchDownloadRequest request =
             SearchRequestBuilder.Create()
                 .WithSearchTerm(SearchTermKey, searchTerm)
                 .Build();
@@ -71,7 +71,7 @@ public sealed class SearchUseCasePerformanceTests : SearchUseCaseMatchesResultsT
 
         Stopwatch stopwatch = Stopwatch.StartNew();
 
-        UseCaseResponse<SearchResponse> response = await ExecuteUseCase<SearchRequest, SearchResponse>(request, ct);
+        UseCaseResponse<SearchResponse> response = await ExecuteUseCase<SearchDownloadRequest, SearchResponse>(request, ct);
 
         stopwatch.Stop();
 

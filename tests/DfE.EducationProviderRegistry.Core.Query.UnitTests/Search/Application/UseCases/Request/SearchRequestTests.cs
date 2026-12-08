@@ -1,4 +1,5 @@
-﻿using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Filter;
+﻿using DfE.EducationProviderRegistry.Core.Query.Download.Search.Application.UseCases.Request;
+using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Filter;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Sort;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.UseCases.Request;
 using DfE.EducationProviderRegistry.Core.Query.UnitTests.Search.Application.UseCases.TestDoubles;
@@ -13,7 +14,7 @@ public sealed class SearchRequestTests
         // arrange
         IReadOnlyCollection<SearchTermRequest> searchTerms = [SearchTermTestDouble.Stub()];
 
-        Func<SearchRequest> construct = () =>
+        Func<SearchDownloadRequest> construct = () =>
             new SearchRequest(searchTerms, null!);
 
         // act / assert
@@ -27,7 +28,7 @@ public sealed class SearchRequestTests
         IReadOnlyCollection<SearchTermRequest> searchTerms = [SearchTermTestDouble.Stub()];
         SortOrder sortOrder = SortOrderTestDouble.Stub();
 
-        Func<SearchRequest> construct = () =>
+        Func<SearchDownloadRequest> construct = () =>
             new SearchRequest(
                 searchTerms,
                 null!,
@@ -46,7 +47,7 @@ public sealed class SearchRequestTests
         SortOrder sortOrder = SortOrderTestDouble.Stub();
 
         // act
-        SearchRequest request = new(
+        SearchDownloadRequest request = new(
             searchTerms: searchTerms,
             filterRequests: filterRequests,
             sortOrder: sortOrder);
@@ -80,7 +81,7 @@ public sealed class SearchRequestTests
         SortOrder sortOrder = SortOrderTestDouble.Stub();
 
         // act
-        SearchRequest request = new(
+        SearchDownloadRequest request = new(
             searchTerms: searchTerms,
             sortOrder: sortOrder);
 
@@ -99,7 +100,7 @@ public sealed class SearchRequestTests
         const int offset = 10;
 
         // act
-        SearchRequest request = new(
+        SearchDownloadRequest request = new(
             searchTerms: searchTerms,
             sortOrder: sortOrder,
             offset: offset);
@@ -118,7 +119,7 @@ public sealed class SearchRequestTests
         SortOrder sortOrder = SortOrderTestDouble.Stub();
 
         // act
-        SearchRequest request = new(
+        SearchDownloadRequest request = new(
             searchTerms: searchTerms,
             sortOrder: sortOrder);
 
@@ -137,7 +138,7 @@ public sealed class SearchRequestTests
         SortOrder sortOrder = SortOrderTestDouble.Stub();
 
         // act
-        SearchRequest request = new(
+        SearchDownloadRequest request = new(
             searchTerms: searchTerms,
             sortOrder: sortOrder);
 

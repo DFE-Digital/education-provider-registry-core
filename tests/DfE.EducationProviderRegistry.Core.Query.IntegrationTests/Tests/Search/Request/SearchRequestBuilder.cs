@@ -1,4 +1,5 @@
-﻿using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Filter;
+﻿using DfE.EducationProviderRegistry.Core.Query.Download.Search.Application.UseCases.Request;
+using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Filter;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Sort;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.UseCases.Request;
 
@@ -61,7 +62,7 @@ internal sealed class SearchRequestBuilder
         return this;
     }
 
-    public SearchRequest Build()
+    public SearchDownloadRequest Build()
     {
         return _filterRequests is null
             ? new SearchRequest(

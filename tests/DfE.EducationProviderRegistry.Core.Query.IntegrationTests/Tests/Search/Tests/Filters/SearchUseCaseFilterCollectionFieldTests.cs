@@ -1,5 +1,5 @@
-﻿using DfE.EducationProviderRegistry.Core.Query.IntegrationTests.Tests.Search.Request;
-using DfE.EducationProviderRegistry.Core.Query.Search.Application.UseCases.Request;
+﻿using DfE.EducationProviderRegistry.Core.Query.Download.Search.Application.UseCases.Request;
+using DfE.EducationProviderRegistry.Core.Query.IntegrationTests.Tests.Search.Request;
 using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.Filtering.Filters;
 
 namespace DfE.EducationProviderRegistry.Core.Query.IntegrationTests.Tests.Search.Tests.Filters;
@@ -58,7 +58,7 @@ public sealed class SearchUseCaseFilterCollectionFieldTests : SearchUseCaseMatch
                 [.. matchingEstablishments, .. nonMatchingEstablishments],
                 ct);
 
-        SearchRequest request =
+        SearchDownloadRequest request =
             SearchRequestBuilder.Create()
                 .WithSearchTerm(SearchTermKey, "Test School")
                 .WithFilterRequest(SenFacetKey, ["SEN Support"])
@@ -98,7 +98,7 @@ public sealed class SearchUseCaseFilterCollectionFieldTests : SearchUseCaseMatch
                 ],
                 ct);
 
-        SearchRequest request =
+        SearchDownloadRequest request =
             SearchRequestBuilder.Create()
                 .WithSearchTerm(SearchTermKey, "Test School")
                 .WithFilterRequest(SenFacetKey, ["SEN Support"])
@@ -131,7 +131,7 @@ public sealed class SearchUseCaseFilterCollectionFieldTests : SearchUseCaseMatch
                 nonMatchingEstablishments,
                 ct);
 
-        SearchRequest request =
+        SearchDownloadRequest request =
             SearchRequestBuilder.Create()
                 .WithSearchTerm(SearchTermKey, "Test School")
                 .WithFilterRequest(SenFacetKey, ["SEN Support"])

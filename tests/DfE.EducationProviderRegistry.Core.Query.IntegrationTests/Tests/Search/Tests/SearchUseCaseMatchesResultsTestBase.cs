@@ -1,7 +1,7 @@
-﻿using DfE.EducationProviderRegistry.Core.Query.IntegrationTests.Tests.Search.Extensions;
+﻿using DfE.EducationProviderRegistry.Core.Query.Download.Search.Application.UseCases.Request;
+using DfE.EducationProviderRegistry.Core.Query.IntegrationTests.Tests.Search.Extensions;
 using DfE.EducationProviderRegistry.Core.Query.IntegrationTests.Tests.Search.Response;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Search;
-using DfE.EducationProviderRegistry.Core.Query.Search.Application.UseCases.Request;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.UseCases.Response;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,13 +31,13 @@ public abstract class SearchUseCaseMatchesResultsTestBase : UseCaseIntegrationTe
     }
 
     protected async Task<UseCaseResponse<SearchResponse>> ExecuteSuccessfulSearchAndAssertSearchAsync(
-        SearchRequest request,
+        SearchDownloadRequest request,
         IReadOnlyCollection<SearchAggregate> expectedInResults,
         IReadOnlyCollection<SearchAggregate> notExpectedInResults)
     {
         // act
         UseCaseResponse<SearchResponse> response =
-            await ExecuteUseCase<SearchRequest, SearchResponse>(request);
+            await ExecuteUseCase<SearchDownloadRequest, SearchResponse>(request);
 
         // assert
         Assert.NotNull(response);

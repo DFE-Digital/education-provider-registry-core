@@ -1,7 +1,7 @@
-﻿using DfE.EducationProviderRegistry.Core.Query.IntegrationTests.Tests.Search.Extensions;
+﻿using DfE.EducationProviderRegistry.Core.Query.Download.Search.Application.UseCases.Request;
+using DfE.EducationProviderRegistry.Core.Query.IntegrationTests.Tests.Search.Extensions;
 using DfE.EducationProviderRegistry.Core.Query.IntegrationTests.Tests.Search.Request;
 using DfE.EducationProviderRegistry.Core.Query.IntegrationTests.Tests.Search.Response;
-using DfE.EducationProviderRegistry.Core.Query.Search.Application.UseCases.Request;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.UseCases.Response;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -49,7 +49,7 @@ public sealed class SearchUseCaseSortTests : UseCaseIntegrationTestBase
             await DatabaseFixture.SeedAsync<
                 IEnumerable<SearchAggregate>, SearchableSearchAggregates>(_sortableSearchResults, ct);
 
-        SearchRequest request =
+        SearchDownloadRequest request =
             SearchRequestBuilder.Create()
                 .WithSearchTerm("term-1", "school")
                 .WithSortDirection("asc")
@@ -57,7 +57,7 @@ public sealed class SearchUseCaseSortTests : UseCaseIntegrationTestBase
 
         // Act
         UseCaseResponse<SearchResponse> response =
-            await ExecuteUseCase<SearchRequest, SearchResponse>(request, ct);
+            await ExecuteUseCase<SearchDownloadRequest, SearchResponse>(request, ct);
 
         // Assert
         Assert.NotNull(response);
@@ -81,7 +81,7 @@ public sealed class SearchUseCaseSortTests : UseCaseIntegrationTestBase
             await DatabaseFixture.SeedAsync<
                 IEnumerable<SearchAggregate>, SearchableSearchAggregates>(_sortableSearchResults, ct);
 
-        SearchRequest request =
+        SearchDownloadRequest request =
             SearchRequestBuilder.Create()
                 .WithSearchTerm("term-1", "school")
                 .WithSortDirection("desc")
@@ -89,7 +89,7 @@ public sealed class SearchUseCaseSortTests : UseCaseIntegrationTestBase
 
         // Act
         UseCaseResponse<SearchResponse> response =
-            await ExecuteUseCase<SearchRequest, SearchResponse>(request, ct);
+            await ExecuteUseCase<SearchDownloadRequest, SearchResponse>(request, ct);
 
         // Assert
         Assert.NotNull(response);

@@ -1,5 +1,5 @@
-﻿using DfE.EducationProviderRegistry.Core.Query.IntegrationTests.Tests.Search.Request;
-using DfE.EducationProviderRegistry.Core.Query.Search.Application.UseCases.Request;
+﻿using DfE.EducationProviderRegistry.Core.Query.Download.Search.Application.UseCases.Request;
+using DfE.EducationProviderRegistry.Core.Query.IntegrationTests.Tests.Search.Request;
 
 namespace DfE.EducationProviderRegistry.Core.Query.IntegrationTests.Tests.Search.Tests.Behaviours;
 
@@ -50,7 +50,7 @@ public sealed class SearchFuzzyMatchBehaviourTests : SearchUseCaseMatchesResults
         await DatabaseFixture.SeedAsync<IEnumerable<SearchAggregate>, SearchableSearchAggregates>(
             [.. matchingEstablishments, .. nonMatchingEstablishments], TestContext.Current.CancellationToken);
 
-        SearchRequest request =
+        SearchDownloadRequest request =
             SearchRequestBuilder.Create()
                 .WithSearchTerm(SearchTermKey, searchTerm)
                 .Build();
@@ -88,7 +88,7 @@ public sealed class SearchFuzzyMatchBehaviourTests : SearchUseCaseMatchesResults
         await DatabaseFixture.SeedAsync<IEnumerable<SearchAggregate>, SearchableSearchAggregates>(
             [.. matchingEstablishments, .. nonMatchingEstablishments], TestContext.Current.CancellationToken);
 
-        SearchRequest request =
+        SearchDownloadRequest request =
             SearchRequestBuilder.Create()
                 .WithSearchTerm(SearchTermKey, searchTerm)
                 .Build();
@@ -131,7 +131,7 @@ public sealed class SearchFuzzyMatchBehaviourTests : SearchUseCaseMatchesResults
         await DatabaseFixture.SeedAsync<IEnumerable<SearchAggregate>, SearchableSearchAggregates>(
             [.. matchingEstablishments, .. nonMatchingEstablishments], TestContext.Current.CancellationToken);
 
-        SearchRequest request =
+        SearchDownloadRequest request =
             SearchRequestBuilder.Create()
                 .WithSearchTerm(SearchTermKey, searchTerm)
                 .Build();

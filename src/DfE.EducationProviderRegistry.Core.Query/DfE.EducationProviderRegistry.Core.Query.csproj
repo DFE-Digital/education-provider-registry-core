@@ -30,10 +30,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Download\Search\" />
-  </ItemGroup>
-
-  <ItemGroup>
     <Reference Include="DfE.Core.Libraries.QueryEngine">
       <HintPath>TestAssemblies\DfE.Core.Libraries.QueryEngine.dll</HintPath>
     </Reference>

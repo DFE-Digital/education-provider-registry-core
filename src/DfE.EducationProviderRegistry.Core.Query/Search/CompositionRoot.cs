@@ -22,6 +22,7 @@ using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.Filtering.O
 using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.Mappers;
 using DfE.EducationProviderRegistry.Data.DatabaseModels.Context;
 using DfE.EducationProviderRegistry.Data.DatabaseModels.Models;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -61,7 +62,21 @@ public static class CompositionRoot
             IMapper<
                 IReadOnlyCollection<SearchTermRequest>,
                 IReadOnlyCollection<SearchTerm>>,
-            SearchRequestTermToSearchRequestMapper>();
+            SearchRequestTermToSearchRequestMapper>(); 
+
+
+        //////////////////////////////////////////////////////////////////////////////////
+        ///
+
+
+        services.Configure<Dictionary<string, DfE.Core.Libraries.QueryEngine.Predicate.Orchestration.Configured.Options.ConfiguredSpecificationProfile>>(
+                                configuration.GetSection("ExportProfiles"));
+
+
+        //////////////////////////////////////////////////////////////////////////////////
+
+
+
 
         return services;
     }
@@ -79,30 +94,12 @@ public static class CompositionRoot
         ArgumentNullException.ThrowIfNull(configuration);
 
         services
-            .AddSqlGeneratorServices<SearchAggregate, EducationProviderRegistryDbContext>(configuration)
+            .AddSqlQueryEngineServices<SearchAggregate, EducationProviderRegistryDbContext>(
+                    configuration,
+                    defaultFuzzyThreshold: 0.3f);
+
+        services
             .AddEfCoreQueryableSource<EducationProviderRegistryDbContext>();
-
-        //services.TryAddScoped<ISqlFilterExpressionTranslator<SearchAggregate>,
-        //    SqlFilterExpressionTranslator<SearchAggregate>>();
-
-        //services.TryAddScoped<ISearchOrchestrator<SearchAggregate>,
-        //    TrigramSearchOrchestrator<SearchAggregate>>();
-
-        //services.TryAddScoped<ISearchProjectionBuilder<SearchAggregate>,
-        //    SearchAggregateProjectionBuilder>();
-
-        //services.AddSingleton(typeof(IEntityMetadataResolver<>),
-        //    typeof(CachedEntityMetadataResolver<>));
-
-        //services.AddScoped(typeof(ISqlExecutor<>), typeof(SqlExecutor<>));
-
-        //services.TryAddScoped<ISearchProvider<SearchAggregate>>(sp =>
-        //    new SearchProvider(
-        //        sp.GetRequiredService<IDbContextFactory<EducationProviderRegistryDbContext>>(),
-        //        sp.GetRequiredService<ISearchOrchestrator<SearchAggregate>>(),
-        //        sp.GetRequiredService<ISearchProjectionBuilder<SearchAggregate>>(),
-        //        sp.GetRequiredService<ISearchFilterExpressionsBuilder<SearchAggregate>>(),
-        //        searchColumn: "name"));
 
         // ---------------------------------------------------------
         // Mappers

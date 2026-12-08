@@ -1,5 +1,5 @@
-﻿using DfE.EducationProviderRegistry.Core.Query.IntegrationTests.Tests.Search.Request;
-using DfE.EducationProviderRegistry.Core.Query.Search.Application.UseCases.Request;
+﻿using DfE.EducationProviderRegistry.Core.Query.Download.Search.Application.UseCases.Request;
+using DfE.EducationProviderRegistry.Core.Query.IntegrationTests.Tests.Search.Request;
 
 namespace DfE.EducationProviderRegistry.Core.Query.IntegrationTests.Tests.Search.Tests.Filters;
 
@@ -56,7 +56,7 @@ public sealed class SearchUseCaseFilterOpenedDateTests : SearchUseCaseMatchesRes
             [.. matchingEstablishments, .. nonMatchingEstablishments],
             TestContext.Current.CancellationToken);
 
-        SearchRequest request =
+        SearchDownloadRequest request =
             SearchRequestBuilder.Create()
                 .WithSearchTerm(DefaultedSearchTerm, stubEstablishmentMatchesName)
                 .WithFilterRequest("opened_date", ["2020-01-01"])
@@ -100,7 +100,7 @@ public sealed class SearchUseCaseFilterOpenedDateTests : SearchUseCaseMatchesRes
             [.. matchingEstablishments, .. nonMatchingEstablishments],
             TestContext.Current.CancellationToken);
 
-        SearchRequest request =
+        SearchDownloadRequest request =
             SearchRequestBuilder.Create()
                 .WithSearchTerm(DefaultedSearchTerm, stubEstablishmentMatchesName)
                 .WithFilterRequest("opened_date", [null!, "2020-01-01"])
@@ -154,7 +154,7 @@ public sealed class SearchUseCaseFilterOpenedDateTests : SearchUseCaseMatchesRes
             [.. matchingEstablishments, .. nonMatchingEstablishments],
             TestContext.Current.CancellationToken);
 
-        SearchRequest request =
+        SearchDownloadRequest request =
             SearchRequestBuilder.Create()
                 .WithSearchTerm(DefaultedSearchTerm, stubEstablishmentMatchesName)
                 .WithFilterRequest("opened_date", ["2020-01-01", "2020-12-31"])
@@ -192,7 +192,7 @@ public sealed class SearchUseCaseFilterOpenedDateTests : SearchUseCaseMatchesRes
             nonMatchingEstablishments,
             TestContext.Current.CancellationToken);
 
-        SearchRequest request =
+        SearchDownloadRequest request =
             SearchRequestBuilder.Create()
                 .WithSearchTerm(DefaultedSearchTerm, stubEstablishmentMatchesName)
                 .WithFilterRequest("opened_date", ["2020-01-01", "2020-12-31"])
@@ -236,7 +236,7 @@ public sealed class SearchUseCaseFilterOpenedDateTests : SearchUseCaseMatchesRes
             [.. matchingEstablishments, .. nonMatchingEstablishments],
             TestContext.Current.CancellationToken);
 
-        SearchRequest request =
+        SearchDownloadRequest request =
             SearchRequestBuilder.Create()
                 .WithSearchTerm(DefaultedSearchTerm, stubEstablishmentMatchesName)
                 .Build();

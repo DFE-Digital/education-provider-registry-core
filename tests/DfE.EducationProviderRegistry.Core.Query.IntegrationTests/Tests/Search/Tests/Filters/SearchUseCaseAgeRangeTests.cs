@@ -1,5 +1,5 @@
-﻿using DfE.EducationProviderRegistry.Core.Query.IntegrationTests.Tests.Search.Request;
-using DfE.EducationProviderRegistry.Core.Query.Search.Application.UseCases.Request;
+﻿using DfE.EducationProviderRegistry.Core.Query.Download.Search.Application.UseCases.Request;
+using DfE.EducationProviderRegistry.Core.Query.IntegrationTests.Tests.Search.Request;
 
 namespace DfE.EducationProviderRegistry.Core.Query.IntegrationTests.Tests.Search.Tests.Filters;
 
@@ -65,7 +65,7 @@ public sealed class SearchUseCaseFilterAgeRangeTests : SearchUseCaseMatchesResul
             [.. matchingEstablishments, .. nonMatchingEstablishments],
             TestContext.Current.CancellationToken);
 
-        SearchRequest request =
+        SearchDownloadRequest request =
             SearchRequestBuilder.Create()
                 .WithSearchTerm(DefaultedSearchTerm, stubEstablishmentMatchesName)
                 .WithFilterRequest("age_range", ["10"])
@@ -118,7 +118,7 @@ public sealed class SearchUseCaseFilterAgeRangeTests : SearchUseCaseMatchesResul
             [.. matchingEstablishments, .. nonMatchingEstablishments],
             TestContext.Current.CancellationToken);
 
-        SearchRequest request =
+        SearchDownloadRequest request =
             SearchRequestBuilder.Create()
                 .WithSearchTerm(DefaultedSearchTerm, stubEstablishmentMatchesName)
                 .WithFilterRequest("age_range", [null!, "10"])
@@ -189,7 +189,7 @@ public sealed class SearchUseCaseFilterAgeRangeTests : SearchUseCaseMatchesResul
             [.. matchingEstablishments, .. nonMatchingEstablishments],
             TestContext.Current.CancellationToken);
 
-        SearchRequest request =
+        SearchDownloadRequest request =
             SearchRequestBuilder.Create()
                 .WithSearchTerm(DefaultedSearchTerm, stubEstablishmentMatchesName)
                 .WithFilterRequest("age_range", ["7", "10"])
@@ -235,7 +235,7 @@ public sealed class SearchUseCaseFilterAgeRangeTests : SearchUseCaseMatchesResul
             nonMatchingEstablishments,
             TestContext.Current.CancellationToken);
 
-        SearchRequest request =
+        SearchDownloadRequest request =
             SearchRequestBuilder.Create()
                 .WithSearchTerm(DefaultedSearchTerm, stubEstablishmentMatchesName)
                 .WithFilterRequest("age_range", ["7", "10"])
@@ -282,7 +282,7 @@ public sealed class SearchUseCaseFilterAgeRangeTests : SearchUseCaseMatchesResul
             [.. matchingEstablishments, .. nonMatchingEstablishments],
             TestContext.Current.CancellationToken);
 
-        SearchRequest request =
+        SearchDownloadRequest request =
             SearchRequestBuilder.Create()
                 .WithSearchTerm(DefaultedSearchTerm, stubEstablishmentMatchesName)
                 .Build();

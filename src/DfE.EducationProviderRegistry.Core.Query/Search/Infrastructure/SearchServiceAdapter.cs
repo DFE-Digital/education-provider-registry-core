@@ -62,15 +62,6 @@ public sealed class SearchServiceAdapter : ISearchServiceAdapter<SearchAggregate
             IReadOnlyCollection<SearchTermRequest>,
             IReadOnlyCollection<SearchTerm>> termMapper)
     {
-        ArgumentNullException.ThrowIfNull(dbContext);
-        ArgumentNullException.ThrowIfNull(queryEngine);
-        ArgumentNullException.ThrowIfNull(searchTermOrchestrator);
-        ArgumentNullException.ThrowIfNull(searchFilterExpressionsBuilder);
-        ArgumentNullException.ThrowIfNull(facetAggregator);
-        ArgumentNullException.ThrowIfNull(resultsMapper);
-        ArgumentNullException.ThrowIfNull(filterMapper);
-        ArgumentNullException.ThrowIfNull(termMapper);
-
         _dbContext = dbContext;
         _queryEngine = queryEngine;
         _searchTermOrchestrator = searchTermOrchestrator;
@@ -97,9 +88,8 @@ public sealed class SearchServiceAdapter : ISearchServiceAdapter<SearchAggregate
         Expression<Func<SearchAggregate, bool>> filterPredicate =
             _searchFilterExpressionsBuilder.BuildSearchFilterExpression(filterRequests);
 
-        ISpecification<SearchAggregate> combinedSpecification = CombineSpecifications(
-            searchSpecification,
-            filterPredicate);
+        ISpecification<SearchAggregate> combinedSpecification =
+            CombineSpecifications(searchSpecification, filterPredicate);
 
         Expression<Func<SearchAggregate, SearchReadModel>> searchProjection =
             searchProvider => new SearchReadModel
@@ -190,10 +180,10 @@ public sealed record SearchReadModel
     public required string Id { get; init; }
 
     // SearchAggregate OR Group name.
-    public string? Name { get; init; }
+    public required string? Name { get; init; }
 
     // SearchAggregate OR Group type.
-    public string? TypeName { get; init; }
+    public required string? TypeName { get; init; }
 
     public string? Address { get; init; }
 
@@ -204,7 +194,7 @@ public sealed record SearchReadModel
     public string? GroupName { get; init; }
 
     // Either "Group" OR "SearchAggregate".
-    public string? ProviderCategory { get; init; }
+    public required string? ProviderCategory { get; init; }
 
     public int? EstablishmentStatusCode { get; init; }
 

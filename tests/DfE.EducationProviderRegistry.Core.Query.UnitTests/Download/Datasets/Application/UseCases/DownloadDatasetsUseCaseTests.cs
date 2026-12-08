@@ -1,9 +1,9 @@
 ﻿using DfE.Core.Libraries.CleanArchitecture.Application;
 using DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Application.Infrastructure;
 using DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Application.Models;
-using DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Application.UseCases;
 using DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Application.UseCases.Request;
 using DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Application.UseCases.Response;
+using DfE.EducationProviderRegistry.Core.Query.Download.Search.Application.UseCases;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Search;
 using DfE.EducationProviderRegistry.Core.Query.UnitTests.Download.Datasets.Application.UseCases.TestDoubles;
 using Microsoft.Extensions.Logging;
@@ -28,10 +28,10 @@ public sealed class DownloadDatasetsUseCaseTests
         Mock<IDatasetDownloadRepository> repository =
             DatasetDownloadRepositoryTestDouble.ForCapturing(expected, capture);
 
-        Mock<ILogger<DownloadDatasetsUseCase>> logger =
-            MockTestDouble.Default<ILogger<DownloadDatasetsUseCase>>(MockBehavior.Loose);
+        Mock<ILogger<SearchDownloadResultUseCase>> logger =
+            MockTestDouble.Default<ILogger<SearchDownloadResultUseCase>>(MockBehavior.Loose);
 
-        DownloadDatasetsUseCase sut = new(repository.Object, logger.Object);
+        SearchDownloadResultUseCase sut = new(repository.Object, logger.Object);
         DownloadDatasetsRequest request = new(datasetName, fileNameKeys);
 
         // act
@@ -70,10 +70,10 @@ public sealed class DownloadDatasetsUseCaseTests
         Mock<IDatasetDownloadRepository> repository =
             DatasetDownloadRepositoryTestDouble.For(null);
 
-        Mock<ILogger<DownloadDatasetsUseCase>> logger =
-            MockTestDouble.Default<ILogger<DownloadDatasetsUseCase>>(MockBehavior.Loose);
+        Mock<ILogger<SearchDownloadResultUseCase>> logger =
+            MockTestDouble.Default<ILogger<SearchDownloadResultUseCase>>(MockBehavior.Loose);
 
-        DownloadDatasetsUseCase sut = new(repository.Object, logger.Object);
+        SearchDownloadResultUseCase sut = new(repository.Object, logger.Object);
 
         // act
         UseCaseResponse<DownloadDatasetsResponse> response =
@@ -105,10 +105,10 @@ public sealed class DownloadDatasetsUseCaseTests
         Mock<IDatasetDownloadRepository> repository =
             DatasetDownloadRepositoryTestDouble.Throwing(new OperationCanceledException());
 
-        Mock<ILogger<DownloadDatasetsUseCase>> logger =
-            MockTestDouble.Default<ILogger<DownloadDatasetsUseCase>>(MockBehavior.Loose);
+        Mock<ILogger<SearchDownloadResultUseCase>> logger =
+            MockTestDouble.Default<ILogger<SearchDownloadResultUseCase>>(MockBehavior.Loose);
 
-        DownloadDatasetsUseCase sut =
+        SearchDownloadResultUseCase sut =
             new(repository.Object, logger.Object);
 
         DownloadDatasetsRequest request = new("EducationalEstablishments", ["establishment-csv"]);
@@ -134,10 +134,10 @@ public sealed class DownloadDatasetsUseCaseTests
         Mock<IDatasetDownloadRepository> repository =
             DatasetDownloadRepositoryTestDouble.Throwing(new SearchException("boom"));
 
-        Mock<ILogger<DownloadDatasetsUseCase>> logger =
-            MockTestDouble.Default<ILogger<DownloadDatasetsUseCase>>(MockBehavior.Loose);
+        Mock<ILogger<SearchDownloadResultUseCase>> logger =
+            MockTestDouble.Default<ILogger<SearchDownloadResultUseCase>>(MockBehavior.Loose);
 
-        DownloadDatasetsUseCase sut =
+        SearchDownloadResultUseCase sut =
             new(repository.Object, logger.Object);
 
         DownloadDatasetsRequest request = new("EducationalEstablishments", ["establishment-csv"]);
@@ -165,10 +165,10 @@ public sealed class DownloadDatasetsUseCaseTests
         Mock<IDatasetDownloadRepository> repository =
             DatasetDownloadRepositoryTestDouble.Throwing(new ApplicationException("boom"));
 
-        Mock<ILogger<DownloadDatasetsUseCase>> logger =
-            MockTestDouble.Default<ILogger<DownloadDatasetsUseCase>>(MockBehavior.Loose);
+        Mock<ILogger<SearchDownloadResultUseCase>> logger =
+            MockTestDouble.Default<ILogger<SearchDownloadResultUseCase>>(MockBehavior.Loose);
 
-        DownloadDatasetsUseCase sut =
+        SearchDownloadResultUseCase sut =
             new(repository.Object, logger.Object);
 
         DownloadDatasetsRequest request = new("EducationalEstablishments", ["establishment-csv"]);
@@ -196,10 +196,10 @@ public sealed class DownloadDatasetsUseCaseTests
         Mock<IDatasetDownloadRepository> repository =
             DatasetDownloadRepositoryTestDouble.For(null);
 
-        Mock<ILogger<DownloadDatasetsUseCase>> logger =
-            MockTestDouble.Default<ILogger<DownloadDatasetsUseCase>>(MockBehavior.Loose);
+        Mock<ILogger<SearchDownloadResultUseCase>> logger =
+            MockTestDouble.Default<ILogger<SearchDownloadResultUseCase>>(MockBehavior.Loose);
 
-        DownloadDatasetsUseCase sut =
+        SearchDownloadResultUseCase sut =
             new(repository.Object, logger.Object);
 
         DownloadDatasetsRequest request = new("MissingDataset", ["missing-csv"]);
