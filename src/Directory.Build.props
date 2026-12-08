@@ -1,0 +1,11 @@
+<Project>
+
+  <PropertyGroup>
+    <!-- Shared language/runtime settings -->
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+
+  </PropertyGroup>
+
+</Project>
