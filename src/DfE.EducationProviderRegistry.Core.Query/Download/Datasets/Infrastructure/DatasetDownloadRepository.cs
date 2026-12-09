@@ -1,25 +1,20 @@
-﻿using System.IO.Compression;
-using DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Application.Infrastructure;
+﻿using DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Application.Infrastructure;
 using DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Application.Models;
-using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService.Exporters;
-using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.QueryEngine;
+using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadServiceNew;
 
 namespace DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Infrastructure;
 
 public sealed class DatasetDownloadRepository : IDatasetDownloadRepository
 {
-    private readonly IDownloadExporter _postgresCsvReader;
-    private readonly IQueryEngine _queryEngine;
+    private const string OutputDirectory = "exports/datasets";
+
+    private readonly IFileDownloadBackgroundService<DatasetDownloadRepository> _fileDownloadBackgroundService;
 
     public DatasetDownloadRepository(
-        IDownloadExporter postgresCsvReader,
-        IQueryEngine queryEngine)
+        IFileDownloadBackgroundService<DatasetDownloadRepository> fileDownloadBackgroundService)
     {
-        ArgumentNullException.ThrowIfNull(postgresCsvReader);
-        ArgumentNullException.ThrowIfNull(queryEngine);
-
-        _postgresCsvReader = postgresCsvReader;
-        _queryEngine = queryEngine;
+        ArgumentNullException.ThrowIfNull(fileDownloadBackgroundService);
+        _fileDownloadBackgroundService = fileDownloadBackgroundService;
     }
 
     public async Task<DatasetFile?> DownloadDatasetByNameAsync(
@@ -36,52 +31,35 @@ public sealed class DatasetDownloadRepository : IDatasetDownloadRepository
         }
 
         DateTime downloadDate = DateTime.Now;
+        string zipOutputPath = Path.Combine(
+            OutputDirectory,
+            $"{datasetName}_{downloadDate:yyyyMMdd}.zip");
 
-        MemoryStream memoryStream = new();
+        List<FileDownloadRequest<DatasetEntity, DatasetDto>> requests = [];
 
-        try
+        foreach (string fileKey in fileNameKeys)
         {
-            using (ZipArchive archive = new(memoryStream, ZipArchiveMode.Create, leaveOpen: true))
-            {
-                foreach (string fileKey in fileNameKeys)
-                {
-                    cancellationToken.ThrowIfCancellationRequested();
-
-                    string entryName =
-                        $"{fileKey}_{downloadDate:yyyyMMdd}.csv";
-
-                    ZipArchiveEntry entry =
-                        archive.CreateEntry(
-                            entryName,
-                            CompressionLevel.Optimal);
-
-                    await using Stream entryStream = await entry.OpenAsync(cancellationToken);
-
-                    IQueryable<object> queryable =
-                        _queryEngine.BuildQuery(fileKey);
-
-                    ArgumentNullException.ThrowIfNull(queryable);
-
-                    await _postgresCsvReader.ExportToStreamAsync(
-                        entryStream,
-                        queryable,
-                        cancellationToken);
-                }
-            }
-
-            memoryStream.Position = 0;
-
-            return new DatasetFile(
-                Filename: $"{datasetName}_{downloadDate:yyyyMMdd}.zip",
-                DataType: datasetName,
-                DataFormat: "ZIP",
-                FileSize: memoryStream.Length,
-                FileStream: memoryStream);
+            string csvFileName = $"{fileKey}_{downloadDate:yyyyMMdd}.csv";
+            requests.Add(BuildRequestForKey(fileKey, csvFileName));
         }
-        catch
-        {
-            await memoryStream.DisposeAsync();
-            throw;
-        }
+
+        await _fileDownloadBackgroundService.QueueBatchZipAsync(
+            requests,
+            zipOutputPath,
+            cancellationToken);
+
+        return null;
     }
+
+    private static FileDownloadRequest<DatasetEntity, DatasetDto> BuildRequestForKey(
+        string fileKey,
+        string csvFileName)
+    {
+        // Hook up your per-fileKey specification and projection here
+        throw new NotImplementedException($"Map specification and projection for '{fileKey}' ({csvFileName}).");
+    }
+
+    public sealed class DatasetEntity;
+
+    public sealed class DatasetDto;
 }
