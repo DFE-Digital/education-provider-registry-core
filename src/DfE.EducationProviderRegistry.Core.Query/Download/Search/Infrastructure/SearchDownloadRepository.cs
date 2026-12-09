@@ -9,6 +9,7 @@ using DfE.Core.Libraries.QueryEngine.Predicate.Orchestration.Configured.Options;
 using DfE.Core.Libraries.QueryEngine.Predicate.Orchestration.Search;
 using DfE.Core.Libraries.QueryEngine.Projection;
 using DfE.EducationProviderRegistry.Core.Query.Download.Search.Application.Infrastructure;
+using DfE.EducationProviderRegistry.Core.Query.Download.Search.Infrastructure.DataTransferObjects;
 using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadServiceNew;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Filter;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.UseCases.Request;
@@ -26,7 +27,8 @@ public sealed class SearchDownloadRepository : ISearchDownloadRepository
             IReadOnlyCollection<SearchTermRequest>,
             IReadOnlyCollection<SearchTerm>> _termMapper;
     private readonly IOptionsSnapshot<ConfiguredSpecificationProfile> _configuredSpecificationProfile;
-    private readonly ISpecificationOrchestrator<SearchAggregate, IEnumerable<SearchTerm>> _searchTermOrchestrator;
+    private readonly ISpecificationOrchestrator<
+        SearchAggregate, IEnumerable<SearchTerm>> _searchTermOrchestrator;
     private readonly IMapper<
             ReadOnlyCollection<FilterRequest>,
             ReadOnlyCollection<SearchFilterRequest>> _filterMapper;
@@ -89,12 +91,14 @@ public sealed class SearchDownloadRepository : ISearchDownloadRepository
             _filterMapper.Map(filterRequests);
 
         Expression<Func<SearchAggregate, bool>>? filterPredicate =
-            _searchFilterExpressionsBuilder.BuildSearchFilterExpression(mappedFilters);
+            _searchFilterExpressionsBuilder
+                .BuildSearchFilterExpression(mappedFilters);
 
         ISpecification<SearchAggregate> combinedSpecification =
             CombineSpecifications(searchSpecification, filterPredicate);
 
-        string outputPath = $"export_output_{DateTime.Now:yyyyMMdd_HHmmss}.csv";
+        string outputPath =
+            $"Establishment_Results_{DateTime.Now:yyyyMMdd_HHmmss}.csv";
 
         if (exportProfile.SelectedColumns is null ||
             exportProfile.SelectedColumns.Count == 0)
@@ -141,30 +145,5 @@ public sealed class SearchDownloadRepository : ISearchDownloadRepository
         public Expression<Func<T, bool>> ToExpression() => _predicate;
 
         public bool IsSatisfiedBy(T candidate) => _predicate.Compile()(candidate);
-    }
-
-    public sealed class SearchAggregateDto
-    {
-        public long SearchAggregateId { get; set; }
-        public int? AcademyCounts { get; set; }
-        public string? CompaniesHouseNumber { get; set; }
-        public string? County { get; set; }
-        public string? DfeNumber { get; set; }
-        public string? EstablishmentStatus { get; set; }
-        public string? GroupId { get; set; }
-        public string? GroupName { get; set; }
-        public string? GroupStatus { get; set; }
-        public string? GroupUid { get; set; }
-        public int? LaEstab { get; set; }
-        public string? LocalAuthorityName { get; set; }
-        public string? Postcode { get; set; }
-        public string? ProviderAddress { get; set; }
-        public string? ProviderCategory { get; set; }
-        public long? ProviderId { get; set; }
-        public string? ProviderName { get; set; }
-        public int? ProviderTypeId { get; set; }
-        public string? ProviderTypeName { get; set; }
-        public string? Town { get; set; }
-        public string? UkProviderReferenceNumber { get; set; }
     }
 }

@@ -3,7 +3,6 @@ using DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Application.Inf
 using DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Application.Models;
 using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService.Exporters;
 using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.QueryEngine;
-using Microsoft.EntityFrameworkCore;
 
 namespace DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Infrastructure;
 
