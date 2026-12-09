@@ -15,8 +15,7 @@ public sealed class GroupReadModelBuilder
     private string? _typeCode;
     private DateOnly? _openedDate;
     private DateOnly? _closedDate;
-    private readonly List<TrusteeReadModel> _trustees;
-    private readonly List<MemberReadModel> _members;
+    private readonly List<GovernorReadModel> _governors;
     private readonly List<EstablishmentReadModel> _establishments;
 
     public GroupReadModelBuilder()
@@ -30,8 +29,7 @@ public sealed class GroupReadModelBuilder
         _typeName = "Multi-Academy Trust";
         _typeCode = "02";
 
-        _trustees = [];
-        _members = [];
+        _governors = [];
         _establishments = [];
     }
     public static GroupReadModelBuilder Create() => new();
@@ -102,27 +100,9 @@ public sealed class GroupReadModelBuilder
         return this;
     }
 
-    public GroupReadModelBuilder WithTrustee(TrusteeReadModel trustee)
+    public GroupReadModelBuilder WithGovernor(GovernorReadModel governor)
     {
-        _trustees.Add(trustee);
-        return this;
-    }
-
-    public GroupReadModelBuilder WithTrustees(IEnumerable<TrusteeReadModel> trustees)
-    {
-        _trustees.AddRange(trustees);
-        return this;
-    }
-
-    public GroupReadModelBuilder WithMember(MemberReadModel member)
-    {
-        _members.Add(member);
-        return this;
-    }
-
-    public GroupReadModelBuilder WithMembers(IEnumerable<MemberReadModel> members)
-    {
-        _members.AddRange(members);
+        _governors.Add(governor);
         return this;
     }
 
@@ -148,8 +128,7 @@ public sealed class GroupReadModelBuilder
             ClosedDate = _closedDate,
             TypeName = _typeName!,
             TypeCode = _typeCode!,
-            Trustees = _trustees,
-            Members = _members,
+            Governors = _governors,
             Establishments = _establishments
         };
     }

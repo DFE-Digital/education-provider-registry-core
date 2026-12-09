@@ -32,10 +32,7 @@ public static class CompositionRoot
                 GroupReadModel>, GroupToGroupReadModelMapper>();
 
         services.TryAddSingleton<
-            IMapper<IEnumerable<Member>, IReadOnlyCollection<MemberReadModel>>, MemberToMemberReadModelMapper>();
-
-        services.TryAddSingleton<
-            IMapper<IEnumerable<Trustee>, IReadOnlyCollection<TrusteeReadModel>>, TrusteeToTrusteeReadModelMapper>();
+            IMapper<IEnumerable<Governor>, IReadOnlyCollection<GovernorReadModel>>, GovernorToGovernorReadModelMapper>();
 
         services.TryAddSingleton<
             IMapper<IEnumerable<Establishment>, IReadOnlyCollection<EstablishmentReadModel>>, EstablishmentsToEstablishmentReadModelMapper>();
@@ -64,14 +61,8 @@ public static class CompositionRoot
         services.TryAddSingleton<
             IMapper<
                 IEnumerable<GroupGovernorAggregate>,
-                IReadOnlyCollection<Trustee>>,
-            GroupGovernorAggregateToTrusteesMapper>();
-
-        services.TryAddSingleton<
-            IMapper<
-                IEnumerable<GroupGovernorAggregate>,
-                IReadOnlyCollection<Member>>,
-            GroupGovernorAggregateToMembersMapper>();
+                IReadOnlyCollection<Governor>>,
+            GroupGovernorAggregateToGovernorsMapper>();
 
         return services;
     }

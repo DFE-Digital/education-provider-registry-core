@@ -10,21 +10,17 @@ namespace DfE.EducationProviderRegistry.Core.Query.Groups.Persistence;
 internal sealed class GroupMappingContextToGroupMapper : IMapper<GroupMappingContext, Group>
 {
     private readonly IMapper<IEnumerable<GroupEstablishmentAggregate>, IReadOnlyCollection<Establishment>> _establishmentMapper;
-    private readonly IMapper<IEnumerable<GroupGovernorAggregate>, IReadOnlyCollection<Member>> _memberMapper;
-    private readonly IMapper<IEnumerable<GroupGovernorAggregate>, IReadOnlyCollection<Trustee>> _trusteeMapper;
+    private readonly IMapper<IEnumerable<GroupGovernorAggregate>, IReadOnlyCollection<Governor>> _governorMapper;
 
     public GroupMappingContextToGroupMapper(
         IMapper<IEnumerable<GroupEstablishmentAggregate>, IReadOnlyCollection<Establishment>> establishmentMapper,
-        IMapper<IEnumerable<GroupGovernorAggregate>, IReadOnlyCollection<Member>> memberMapper,
-        IMapper<IEnumerable<GroupGovernorAggregate>, IReadOnlyCollection<Trustee>> trusteeMapper)
+        IMapper<IEnumerable<GroupGovernorAggregate>, IReadOnlyCollection<Governor>> groupGovernorMapper)
     {
         ArgumentNullException.ThrowIfNull(establishmentMapper);
-        ArgumentNullException.ThrowIfNull(memberMapper);
-        ArgumentNullException.ThrowIfNull(trusteeMapper);
+        ArgumentNullException.ThrowIfNull(groupGovernorMapper);
 
         _establishmentMapper = establishmentMapper;
-        _memberMapper = memberMapper;
-        _trusteeMapper = trusteeMapper;
+        _governorMapper = groupGovernorMapper;
     }
 
     public Group Map(GroupMappingContext input)
@@ -42,8 +38,7 @@ internal sealed class GroupMappingContextToGroupMapper : IMapper<GroupMappingCon
                 : new CompaniesHouseId(input.Group.CompaniesHouseNumber));
 
         GroupComposition composition = new(
-            members: _memberMapper.Map(input.Governors),
-            trustees: _trusteeMapper.Map(input.Governors),
+            governors: _governorMapper.Map(input.Governors),
             establishments: _establishmentMapper.Map(input.Establishments));
 
         GroupCharacteristics characteristics = new(

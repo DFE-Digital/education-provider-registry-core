@@ -18,8 +18,7 @@ public static class GroupReadModelTestDoubles
             TypeCode = "02",
             Status = "Opened on 12 June 2005",
             Establishments = [],
-            Members = [],
-            Trustees = []
+            Governors = []
         };
     }
 }

@@ -8,7 +8,8 @@ on:
     branches:
       - main
     tags:
-      - 'v*'
+      - 'query/*'
+      - 'command/*'
   pull_request:
 
 jobs:
@@ -34,29 +35,15 @@ jobs:
     - name: Fix Git ownership
       run: git config --global --add safe.directory "*"
 
-    - name: Install GitVersion
-      uses: gittools/actions/gitversion/setup@7417b1089e2c7de93510f1901d656ddf60bb024f
-      with: 
-        versionSpec: '6.2.x'
-
-    - name: Determine Generated Version Number
-      id: version_step
-      uses: gittools/actions/gitversion/execute@7417b1089e2c7de93510f1901d656ddf60bb024f
-
-    - name: Debug GitVersion Output
+    - name: Determine Release
+      if: startsWith(github.ref, 'refs/tags/')
+      id: release
+      shell: bash
       run: |
-        echo "FullSemVer: ${{ steps.version_step.outputs.fullSemVer }}"
-        echo "SemVer: ${{ steps.version_step.outputs.semVer }}"
-        echo "Major: ${{ steps.version_step.outputs.major }}"
-        echo "Minor: ${{ steps.version_step.outputs.minor }}"
-        echo "Patch: ${{ steps.version_step.outputs.patch }}"
+        TAG="${GITHUB_REF#refs/tags/}"
 
-    - name: Set Version Variables for Build
-      run: |
-        echo "VERSION=${{ steps.version_step.outputs.semVer }}" >> $GITHUB_ENV
-        echo "VERSION_MAJOR=${{ steps.version_step.outputs.major }}" >> $GITHUB_ENV
-        echo "VERSION_MINOR=${{ steps.version_step.outputs.minor }}" >> $GITHUB_ENV
-        echo "VERSION_PATCH=${{ steps.version_step.outputs.patch }}" >> $GITHUB_ENV
+        echo "group=${TAG%%/*}" >> "$GITHUB_OUTPUT"
+        echo "version=${TAG#*/}" >> "$GITHUB_OUTPUT"
 
     - name: Restore Dependencies
       run: dotnet restore --configfile NuGet.config
@@ -67,8 +54,8 @@ jobs:
     - name: .NET Tool restore
       run: dotnet tool restore
 
-    - name: Build with Semantic Versioning
-      run: dotnet build --configuration Release /p:Version=${{ env.VERSION }} /p:AssemblyVersion=${{ env.VERSION_MAJOR }}.${{ env.VERSION_MINOR }}.0.0 /p:FileVersion=${{ env.VERSION_MAJOR }}.${{ env.VERSION_MINOR }}.${{ env.VERSION_PATCH }}.0 /p:InformationalVersion=${{ env.VERSION }}
+    - name: Build Release
+      run: dotnet build --configuration Release
 
     - name: Run .NET Tests with coverage
       run: |
@@ -93,6 +80,7 @@ jobs:
           -targetdir:coverage-sonar \
           -reporttypes:SonarQube \
           -sourcedirs:.
+    
     - name: Upload Sonar coverage report
       uses: actions/upload-artifact@v7
       with:
@@ -101,25 +89,35 @@ jobs:
 
     - name: SonarCloud scan
       if: github.actor != 'dependabot[bot]'
-      uses: DFE-Digital/github-actions/sonarscan-dotnet@7a465652523fad5a38db8753b36bd6c7b80837e8
+      uses: DFE-Digital/github-actions/sonarscan-dotnet@627d6b123893ac291a37cf4e7cb4c897217d0af1
       with:
           sonarcloud-project-key: DFE-Digital_education-provider-registry-core
           sonarcloud-token: ${{ secrets.SONAR_TOKEN }}
           use-global-json: true
-          coverage-exclusions: "**/*.html,**/*.json,**/wwwroot/**,**/Migrations/**,**/bin/**,**/obj/**,**/tests/**"
           coverage-report-path: coverage-sonar/SonarQube.xml
 
     - name: Run verify format
       run: dotnet format --verbosity=detailed --verify-no-changes
 
     - name: Pack Core.Query
-      run: dotnet pack src/DfE.EducationProviderRegistry.Core.Query/ --configuration Release --output ./nupkg /p:PackageVersion=${{ env.VERSION }}
-      
-    - name: Pack Core.Contracts.TestDoubles
-      run: dotnet pack tests/DfE.EducationProviderRegistry.Core.Query.Contracts.TestDoubles/ --configuration Release --output ./nupkg /p:PackageVersion=${{ env.VERSION }}
+      if: steps.release.outputs.group == 'query'
+      run: |
+        dotnet pack src/DfE.EducationProviderRegistry.Core.Query/ \
+          --configuration Release \
+          --output ./nupkg \
+          /p:Version=${{ steps.release.outputs.version }}
+
+    - name: Pack Core.Query.Contracts.TestDoubles
+      if: steps.release.outputs.group == 'query'
+      run: dotnet pack tests/DfE.EducationProviderRegistry.Core.Query.Contracts.TestDoubles/ --configuration Release --output ./nupkg /p:Version=${{ steps.release.outputs.version }}
 
     - name: Pack Core.Query.Test.Database
-      run: dotnet pack tests/DfE.EducationProviderRegistry.Core.Query.Test.Database/ --configuration Release --output ./nupkg /p:PackageVersion=${{ env.VERSION }}
+      if: steps.release.outputs.group == 'query'
+      run: dotnet pack tests/DfE.EducationProviderRegistry.Core.Query.Test.Database/ --configuration Release --output ./nupkg /p:Version=${{ steps.release.outputs.version }}
+
+    - name: Pack Core.Command
+      if: steps.release.outputs.group == 'command'
+      run: dotnet pack src/DfE.EducationProviderRegistry.Core.Command/ --configuration Release --output ./nupkg /p:Version=${{ steps.release.outputs.version }}
 
     - name: Upload NuGet Package Artifact
       uses: actions/upload-artifact@v7
@@ -128,7 +126,7 @@ jobs:
         path: ./nupkg/*.nupkg
 
   publish:
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/query/') || startsWith(github.ref, 'refs/tags/command/')
     needs: build_test_pack
     runs-on: ubuntu-latest
     permissions:
