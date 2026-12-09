@@ -5,30 +5,59 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DfE.EducationProviderRegistry.Core.Query.Test.Database.Data.Establishments;
 
-internal sealed class EstablishmentAggregateSeeder : ISeedDataHandler<IEnumerable<EstablishmentAggregate>, EstablishmentAggregates>
+public sealed class EstablishmentAggregateSeedData
 {
-    public async Task<EstablishmentAggregates> PersistAsync(IEnumerable<EstablishmentAggregate> input, EducationProviderRegistryDbContext dbContext, CancellationToken ct = default)
+    public required EstablishmentAggregate Establishment { get; init; }
+
+    public IReadOnlyCollection<EstablishmentGovernorAggregate> Governors { get; init; } = [];
+}
+
+internal sealed class EstablishmentAggregateSeeder :
+    ISeedDataHandler<
+        IEnumerable<EstablishmentAggregateSeedData>,
+            EstablishmentAggregates>
+{
+    public async Task<EstablishmentAggregates> PersistAsync(
+        IEnumerable<EstablishmentAggregateSeedData> input,
+        EducationProviderRegistryDbContext dbContext,
+        CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(input);
 
-        List<EstablishmentAggregate> seed = [.. input];
+        List<EstablishmentAggregateSeedData> seed = [.. input];
 
         if (seed.Count == 0)
         {
             return new EstablishmentAggregates(values: []);
         }
 
+        List<EstablishmentAggregate> establishments =
+            [.. seed.Select(x => x.Establishment)];
+
+        List<EstablishmentGovernorAggregate> governors =
+            [.. seed.SelectMany(x => x.Governors)];
+
         await dbContext.BulkInsertAsync(
-            input,
-            bulkConfig: new BulkConfig() { SetOutputIdentity = true },
+            establishments,
+            bulkConfig: new BulkConfig { SetOutputIdentity = true },
             cancellationToken: ct);
 
-        long[] seededIds = [.. input.Select(estab => estab.EstablishmentAggregateId)];
+        if (governors.Count > 0)
+        {
+            await dbContext.BulkInsertAsync(
+                governors,
+                bulkConfig: new BulkConfig { SetOutputIdentity = true },
+                cancellationToken: ct);
+        }
+
+        long[] seededIds =
+            [.. establishments.Select(x => x.EstablishmentAggregateId)];
 
         IQueryable<EstablishmentAggregate> aggregate =
-            dbContext.EstablishmentAggregate.Where((establishment) =>
+            dbContext.EstablishmentAggregate.Where(establishment =>
                 seededIds.Contains(establishment.EstablishmentAggregateId));
 
-        return new EstablishmentAggregates(values: await aggregate.ToArrayAsync(cancellationToken: ct));
+        return new EstablishmentAggregates(
+            values: await aggregate.ToArrayAsync(cancellationToken: ct));
     }
 }

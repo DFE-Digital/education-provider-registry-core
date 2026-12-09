@@ -34,7 +34,6 @@ public sealed class CompositionRootGetGroupsByIdAddUseCaseTests
             GetGroupByGroupUidUseCase>(ServiceLifetime.Scoped);
 
         updated.ShouldContain<IMapper<Group, GroupReadModel>, GroupToGroupReadModelMapper>(ServiceLifetime.Singleton);
-        updated.ShouldContain<IMapper<IEnumerable<Trustee>, IReadOnlyCollection<TrusteeReadModel>>, TrusteeToTrusteeReadModelMapper>(ServiceLifetime.Singleton);
-        updated.ShouldContain<IMapper<IEnumerable<Member>, IReadOnlyCollection<MemberReadModel>>, MemberToMemberReadModelMapper>(ServiceLifetime.Singleton);
+        updated.ShouldContain<IMapper<IEnumerable<Governor>, IReadOnlyCollection<GovernorReadModel>>, GovernorToGovernorReadModelMapper>(ServiceLifetime.Singleton);
     }
 }

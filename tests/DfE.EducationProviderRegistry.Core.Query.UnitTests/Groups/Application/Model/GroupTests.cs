@@ -1,7 +1,6 @@
 ﻿using DfE.EducationProviderRegistry.Core.Query.Contracts.TestDoubles.Groups;
 using DfE.EducationProviderRegistry.Core.Query.Contracts.TestDoubles.Shared;
 using DfE.EducationProviderRegistry.Core.Query.Groups.Application.Model;
-using DfE.EducationProviderRegistry.Core.Query.UnitTests.Groups.Application.UseCases;
 
 namespace DfE.EducationProviderRegistry.Core.Query.UnitTests.Groups.Application.Model;
 
@@ -68,15 +67,17 @@ public sealed class GroupTests
     {
         // Arrange
         GroupIdentity identity = GroupIdentityTestDoubles.Create();
-        GroupExternalIdentifiers externalIds = GroupExternalIdentifiersTestDoubles.Create();
+
+        GroupExternalIdentifiers externalIds =
+            GroupExternalIdentifiersTestDoubles.Create();
 
         GroupComposition composition =
             GroupCompositionTestDoubles.Create(
-                establishments: EstablishmentTestDoubles.Create(7),
-                members: MemberTestDoubles.Create(9),
-                trustees: TrusteeTestDoubles.Create(13));
+                governors: GovernorTestDoubles.Create(9),
+                establishments: EstablishmentTestDoubles.Create(7));
 
-        GroupCharacteristics characteristics = GroupCharacteristicsTestDoubles.Create();
+        GroupCharacteristics characteristics =
+            GroupCharacteristicsTestDoubles.Create();
 
         // Act
         Group result = CreateValidSut(
@@ -92,28 +93,27 @@ public sealed class GroupTests
         Assert.Same(externalIds.CompaniesHouseId, result.CompaniesHouseId);
 
         Assert.Same(composition.Establishments, result.Establishments);
-        Assert.Same(composition.Members, result.Members);
-        Assert.Same(composition.Trustees, result.Trustees);
+        Assert.Same(composition.Governors, result.Governors);
     }
 
     [Fact]
     public void Equality_WhenAllPropertiesEqual_ShouldBeEqual()
     {
         // Arrange
-        IReadOnlyCollection<Establishment> establishments = EstablishmentTestDoubles.Create(1);
-        IReadOnlyCollection<Member> members = MemberTestDoubles.Create(1);
-        IReadOnlyCollection<Trustee> trustees = TrusteeTestDoubles.Create(1);
+        IReadOnlyCollection<Establishment> establishments =
+            EstablishmentTestDoubles.Create(1);
+
+        IReadOnlyCollection<Governor> governors =
+            GovernorTestDoubles.Create(1);
 
         Group left = CreateValidSut(
             composition: GroupCompositionTestDoubles.Create(
-                members: members,
-                trustees: trustees,
+                governors: governors,
                 establishments: establishments));
 
         Group right = CreateValidSut(
             composition: GroupCompositionTestDoubles.Create(
-                members: members,
-                trustees: trustees,
+                governors: governors,
                 establishments: establishments));
 
         // Act & Assert
@@ -124,13 +124,25 @@ public sealed class GroupTests
     public void Equality_WhenCollectionsAreDifferent_ShouldNotBeEqual()
     {
         // Arrange
+        IReadOnlyCollection<Governor> leftGovernors =
+        [
+            GovernorTestDoubles.CreateWith(
+                id: "1111111")
+        ];
+
+        IReadOnlyCollection<Governor> rightGovernors =
+        [
+            GovernorTestDoubles.CreateWith(
+                id: "2222222")
+        ];
+
         Group left = CreateValidSut(
             composition: GroupCompositionTestDoubles.Create(
-                members: MemberTestDoubles.Create(count: 1)));
+                governors: leftGovernors));
 
         Group right = CreateValidSut(
             composition: GroupCompositionTestDoubles.Create(
-                members: MemberTestDoubles.Create(count: 1)));
+                governors: rightGovernors));
 
         // Act & Assert
         Assert.NotEqual(left, right);
@@ -176,19 +188,15 @@ public sealed class GroupTests
         GroupExternalIdentifiers externalIds =
             GroupExternalIdentifiersTestDoubles.Create();
 
-        IReadOnlyCollection<Member> members =
-            MemberTestDoubles.Create(7);
-
-        IReadOnlyCollection<Trustee> trustees =
-            TrusteeTestDoubles.Create(9);
+        IReadOnlyCollection<Governor> governors =
+            GovernorTestDoubles.Create(9);
 
         IReadOnlyCollection<Establishment> establishments =
             EstablishmentTestDoubles.Create(13);
 
         GroupComposition composition =
             GroupCompositionTestDoubles.Create(
-                members: members,
-                trustees: trustees,
+                governors: governors,
                 establishments: establishments);
 
         Group left = CreateValidSut(

@@ -6,6 +6,7 @@ namespace DfE.EducationProviderRegistry.Core.Query.Contracts.TestDoubles.Establi
 public sealed class EstablishmentDetailsBuilder
 {
     private static int _urnCounter = 100_500;
+    private string _name;
     private int? _urn;
     private string? _ukprn;
     private string? _dfeNumber;
@@ -43,15 +44,23 @@ public sealed class EstablishmentDetailsBuilder
     private string? _phase;
     private string? _type;
     private int? _freeSchoolMealsNumber;
-    private int? _freeSchoolMealsPercentage;
+    private decimal? _freeSchoolMealsPercentage;
+    private List<string>? _senProvisions;
 
     public static EstablishmentDetailsBuilder Create() => new();
 
     public EstablishmentDetailsBuilder()
     {
+        _name = "Test Establishment";
         _status = EstablishmentStatus.Open;
         _statusEffectiveDate = new(2026, 03, 01);
         _localAuthorityCode = new(100);
+    }
+
+    public EstablishmentDetailsBuilder WithName(string name)
+    {
+        _name = name;
+        return this;
     }
 
     public EstablishmentDetailsBuilder WithUrn(int? urn)
@@ -180,6 +189,12 @@ public sealed class EstablishmentDetailsBuilder
         return this;
     }
 
+    public EstablishmentDetailsBuilder WithSenProvisions(IEnumerable<string> provisions)
+    {
+        _senProvisions = [.. provisions];
+        return this;
+    }
+
     public EstablishmentDetailsBuilder WithLocalAuthorityName(string laName)
     {
         _localAuthorityName = laName;
@@ -252,7 +267,7 @@ public sealed class EstablishmentDetailsBuilder
         return this;
     }
 
-    public EstablishmentDetailsBuilder WithFreeSchoolMealsPercentage(int percentage)
+    public EstablishmentDetailsBuilder WithFreeSchoolMealsPercentage(decimal percentage)
     {
         _freeSchoolMealsPercentage = percentage;
         return this;
@@ -266,7 +281,7 @@ public sealed class EstablishmentDetailsBuilder
 
         return new()
         {
-            Name = new EstablishmentNameModel("Test Establishment"),
+            Name = new EstablishmentNameModel(_name),
             Identifiers = new
                 EstablishmentIdentifiersModel(
                     urn: new EstablishmentUrnModel(
@@ -287,15 +302,17 @@ public sealed class EstablishmentDetailsBuilder
                 null :
                 new(name: _groupName, uid: _groupUid),
             SenProvision = _senProvision,
+            SenProvisions = _senProvisions,
             LocalAuthority = _localAuthorityName is null ? null : new(_localAuthorityName, _localAuthorityCode),
             AgeRange = _ageRange,
             Gender = _gender,
             Pupils = _pupilCount is null || _pupilBoyCount is null || _pupilGirlCount is null ?
                 null :
                 new(_pupilCount.Value, _pupilBoyCount.Value, _pupilGirlCount.Value),
-            FreeSchoolMeals = _freeSchoolMealsNumber is null || _freeSchoolMealsPercentage is null ?
-                null :
-                new(_freeSchoolMealsNumber.Value, _freeSchoolMealsPercentage.Value),
+            FreeSchoolMeals =
+                _freeSchoolMealsNumber is null || _freeSchoolMealsPercentage is null ?
+                    null :
+                        new(_freeSchoolMealsNumber.Value, _freeSchoolMealsPercentage.Value),
             ReligiousCharacter = _religious,
             ReligiousEthos = _religiousEthos,
             Diocese = _diocese,

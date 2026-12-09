@@ -12,13 +12,11 @@ public sealed class GroupCompositionTests
 
         // Act
         GroupComposition result = new(
-            members: null,
-            trustees: null,
+            governors: null,
             establishments: null);
 
         // Assert
-        Assert.Empty(result.Members);
-        Assert.Empty(result.Trustees);
+        Assert.Empty(result.Governors);
         Assert.Empty(result.Establishments);
     }
 
@@ -29,21 +27,16 @@ public sealed class GroupCompositionTests
         IReadOnlyCollection<Establishment> establishments =
             EstablishmentTestDoubles.Create(2);
 
-        IReadOnlyCollection<Member> members =
-            MemberTestDoubles.Create(2);
-
-        IReadOnlyCollection<Trustee> trustees =
-            TrusteeTestDoubles.Create(2);
+        IReadOnlyCollection<Governor> governors =
+            GovernorTestDoubles.Create(2);
 
         // Act
         GroupComposition result = new(
-            members,
-            trustees,
+            governors,
             establishments);
 
         // Assert
-        Assert.Equal(members, result.Members);
-        Assert.Equal(trustees, result.Trustees);
+        Assert.Equal(governors, result.Governors);
         Assert.Equal(establishments, result.Establishments);
     }
 
@@ -54,21 +47,16 @@ public sealed class GroupCompositionTests
         IReadOnlyCollection<Establishment> establishments =
             EstablishmentTestDoubles.Create(2);
 
-        IReadOnlyCollection<Member> members =
-            MemberTestDoubles.Create(2);
-
-        IReadOnlyCollection<Trustee> trustees =
-            TrusteeTestDoubles.Create(2);
+        IReadOnlyCollection<Governor> governors =
+            GovernorTestDoubles.Create(2);
 
         // Act
         GroupComposition result = new(
-            members,
-            trustees,
+            governors,
             establishments);
 
         // Assert
-        Assert.NotSame(members, result.Members);
-        Assert.NotSame(trustees, result.Trustees);
+        Assert.NotSame(governors, result.Governors);
         Assert.NotSame(establishments, result.Establishments);
     }
 
@@ -77,8 +65,7 @@ public sealed class GroupCompositionTests
     {
         // Arrange
         GroupComposition composition = GroupCompositionTestDoubles.Create(
-            MemberTestDoubles.Create(),
-            TrusteeTestDoubles.Create(),
+            GovernorTestDoubles.Create(),
             EstablishmentTestDoubles.Create());
 
         // Act
@@ -95,22 +82,21 @@ public sealed class GroupCompositionTests
         IReadOnlyCollection<Establishment> establishments =
             EstablishmentTestDoubles.Create(1);
 
-        IReadOnlyCollection<Member> members =
-            MemberTestDoubles.CreateWith(
-                ("1234567", "Member A", new DateOnly(2020, 01, 01)));
-
-        IReadOnlyCollection<Trustee> trustees =
-            TrusteeTestDoubles.CreateWith(
-                ("7654321", "Trustee A", "Trustee", new DateOnly(2021, 01, 01)));
+        IReadOnlyCollection<Governor> governors =
+            GovernorTestDoubles.CreateWith(
+                (
+                    Id: "1234567",
+                    Name: "Governor A",
+                    Role: "Trustee",
+                    RoleOrder: 40,
+                    StartDate: new DateOnly(2020, 01, 01)));
 
         GroupComposition left = GroupCompositionTestDoubles.Create(
-            members,
-            trustees,
+            governors,
             establishments);
 
         GroupComposition right = GroupCompositionTestDoubles.Create(
-            members,
-            trustees,
+            governors,
             establishments);
 
         // Act
@@ -130,14 +116,15 @@ public sealed class GroupCompositionTests
         IReadOnlyCollection<Establishment> rightEstablishments =
             EstablishmentTestDoubles.Create(2);
 
+        IReadOnlyCollection<Governor> governors =
+            GovernorTestDoubles.Create();
+
         GroupComposition left = new(
-            MemberTestDoubles.Create(),
-            TrusteeTestDoubles.Create(),
+            governors,
             leftEstablishments);
 
         GroupComposition right = new(
-            MemberTestDoubles.Create(),
-            TrusteeTestDoubles.Create(),
+            governors,
             rightEstablishments);
 
         // Act
@@ -148,55 +135,26 @@ public sealed class GroupCompositionTests
     }
 
     [Fact]
-    public void Equals_WhenMembersDiffer_ReturnsFalse()
+    public void Equals_WhenGovernorsDiffer_ReturnsFalse()
     {
         // Arrange
         GroupComposition left = new(
-            MemberTestDoubles.CreateWith(
+            GovernorTestDoubles.CreateWith(
                 (
                     Id: "1111111",
-                    Name: "Member A",
-                    StartDate: new DateOnly(2020, 01, 01))),
-            TrusteeTestDoubles.Create(),
-            EstablishmentTestDoubles.Create());
-
-        GroupComposition right = new(
-            MemberTestDoubles.CreateWith(
-                (
-                    Id: "2222222",
-                    Name: "Member B",
-                    StartDate: new DateOnly(2020, 01, 01))),
-            TrusteeTestDoubles.Create(),
-            EstablishmentTestDoubles.Create());
-
-        // Act
-        bool result = left.Equals(right);
-
-        // Assert
-        Assert.False(result);
-    }
-
-    [Fact]
-    public void Equals_WhenTrusteesDiffer_ReturnsFalse()
-    {
-        // Arrange
-        GroupComposition left = new(
-            MemberTestDoubles.Create(),
-            TrusteeTestDoubles.CreateWith(
-                (
-                    Id: "1111111",
-                    Name: "Trustee A",
+                    Name: "Governor A",
                     Role: "Trustee",
+                    RoleOrder: 40,
                     StartDate: new DateOnly(2020, 01, 01))),
             EstablishmentTestDoubles.Create());
 
         GroupComposition right = new(
-            MemberTestDoubles.Create(),
-            TrusteeTestDoubles.CreateWith(
+            GovernorTestDoubles.CreateWith(
                 (
                     Id: "2222222",
-                    Name: "Trustee B",
+                    Name: "Governor B",
                     Role: "Trustee",
+                    RoleOrder: 40,
                     StartDate: new DateOnly(2020, 01, 01))),
             EstablishmentTestDoubles.Create());
 

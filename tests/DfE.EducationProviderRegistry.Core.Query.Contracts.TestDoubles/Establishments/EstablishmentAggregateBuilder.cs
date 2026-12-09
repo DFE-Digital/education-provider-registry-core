@@ -68,6 +68,12 @@ public sealed class EstablishmentAggregateBuilder
         return this;
     }
 
+    public EstablishmentAggregateBuilder WithUkprn(string? ukprn)
+    {
+        _aggregate.Ukprn = ukprn;
+        return this;
+    }
+
     public EstablishmentAggregateBuilder WithName(string name)
     {
         _aggregate.Name = name;
@@ -182,6 +188,12 @@ public sealed class EstablishmentAggregateBuilder
         return this;
     }
 
+    public EstablishmentAggregateBuilder WithStatusDate(DateOnly? statusDate)
+    {
+        _aggregate.StatusDate = statusDate;
+        return this;
+    }
+
     public EstablishmentAggregateBuilder WithOfstedInspectionDate(DateOnly? inspectionDate)
     {
         _aggregate.OfstedInspectionDate = inspectionDate;
@@ -191,6 +203,112 @@ public sealed class EstablishmentAggregateBuilder
     public EstablishmentAggregateBuilder WithOfstedReportUrl(string? url)
     {
         _aggregate.OfstedReportUrl = url;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithOpenedDate(DateOnly? openedDate)
+    {
+        _aggregate.OpenedDate = openedDate;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithClosedDate(DateOnly? closedDate)
+    {
+        _aggregate.ClosedDate = closedDate;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithEstablishmentTypeName(string? name)
+    {
+        _aggregate.EstablishmentTypeName = name;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithEducationPhaseName(string? name)
+    {
+        _aggregate.EducationPhaseName = name;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithGroupTypeName(string? groupTypeName)
+    {
+        _aggregate.GroupTypeName = groupTypeName;
+        return this;
+    }
+    public EstablishmentAggregateBuilder WithGroupOpenDate(DateOnly? groupOpenDate)
+    {
+        _aggregate.GroupOpenDate = groupOpenDate;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithGender(string? gender)
+    {
+        _aggregate.Gender = gender;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithNumberOfPupils(int? total)
+    {
+        _aggregate.NumberOfPupils = total;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithNumberOfBoys(int? boys)
+    {
+        _aggregate.NumberOfBoys = boys;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithNumberOfGirls(int? girls)
+    {
+        _aggregate.NumberOfGirls = girls;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithFsmNumber(int? value)
+    {
+        _aggregate.FsmNumber = value;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithFsmPercentage(decimal? value)
+    {
+        _aggregate.FsmPercentage = value;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithReligiousCharacter(string? value)
+    {
+        _aggregate.ReligiousCharacter = value;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithReligiousEthos(string? value)
+    {
+        _aggregate.ReligiousEthos = value;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithDiocese(string? value)
+    {
+        _aggregate.Diocese = value;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithHeadteacherName(string? value)
+    {
+        _aggregate.HeadteacherName = value;
+        return this;
+    }
+
+    public EstablishmentAggregateBuilder WithSenProvision(string? senProvision)
+    {
+        _aggregate.SenProvision = senProvision;
+        return this;
+    }
+    public EstablishmentAggregateBuilder WithSen(IEnumerable<string>? sen)
+    {
+        _aggregate.Sen = sen is null ? null : [.. sen];
         return this;
     }
 

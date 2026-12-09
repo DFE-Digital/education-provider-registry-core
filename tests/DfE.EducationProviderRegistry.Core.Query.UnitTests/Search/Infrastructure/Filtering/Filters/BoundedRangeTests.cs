@@ -1,4 +1,4 @@
-﻿using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.Filtering.Filters;
+﻿using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.Filtering.Filters.Models;
 
 namespace DfE.EducationProviderRegistry.Core.Query.UnitTests.Search.Infrastructure.Filtering.Filters;
 

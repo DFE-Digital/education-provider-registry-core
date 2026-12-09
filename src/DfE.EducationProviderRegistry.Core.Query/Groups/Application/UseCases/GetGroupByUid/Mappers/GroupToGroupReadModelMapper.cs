@@ -6,20 +6,16 @@ namespace DfE.EducationProviderRegistry.Core.Query.Groups.Application.UseCases.G
 
 internal sealed class GroupToGroupReadModelMapper : IMapper<Group, GroupReadModel>
 {
-    private readonly IMapper<IEnumerable<Trustee>, IReadOnlyCollection<TrusteeReadModel>> _trusteeToDtoMapper;
-    private readonly IMapper<IEnumerable<Member>, IReadOnlyCollection<MemberReadModel>> _memberToReadModelMapper;
+    private readonly IMapper<IEnumerable<Governor>, IReadOnlyCollection<GovernorReadModel>> _governorToReadModelMapper;
     private readonly IMapper<IEnumerable<Establishment>, IReadOnlyCollection<EstablishmentReadModel>> _establishmentToReadModelMapper;
 
     public GroupToGroupReadModelMapper(
-        IMapper<IEnumerable<Member>, IReadOnlyCollection<MemberReadModel>> memberToDtoMapper,
-        IMapper<IEnumerable<Trustee>, IReadOnlyCollection<TrusteeReadModel>> trusteeToDtoMapper,
+        IMapper<IEnumerable<Governor>, IReadOnlyCollection<GovernorReadModel>> governorToReadModelMapper,
         IMapper<IEnumerable<Establishment>, IReadOnlyCollection<EstablishmentReadModel>> establishmentToReadModelMapper)
     {
-        ArgumentNullException.ThrowIfNull(memberToDtoMapper);
-        ArgumentNullException.ThrowIfNull(trusteeToDtoMapper);
+        ArgumentNullException.ThrowIfNull(governorToReadModelMapper);
         ArgumentNullException.ThrowIfNull(establishmentToReadModelMapper);
-        _trusteeToDtoMapper = trusteeToDtoMapper;
-        _memberToReadModelMapper = memberToDtoMapper;
+        _governorToReadModelMapper = governorToReadModelMapper;
         _establishmentToReadModelMapper = establishmentToReadModelMapper;
     }
 
@@ -42,8 +38,7 @@ internal sealed class GroupToGroupReadModelMapper : IMapper<Group, GroupReadMode
             TypeName = input.GroupType.Name,
             TypeCode = input.GroupType.Code.Value,
             Establishments = _establishmentToReadModelMapper.Map(input.Establishments),
-            Members = _memberToReadModelMapper.Map(input.Members),
-            Trustees = _trusteeToDtoMapper.Map(input.Trustees)
+            Governors = _governorToReadModelMapper.Map(input.Governors)
         };
     }
 
