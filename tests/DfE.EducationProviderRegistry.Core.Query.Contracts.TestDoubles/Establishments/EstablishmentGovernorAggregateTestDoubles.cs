@@ -4,11 +4,11 @@ namespace DfE.EducationProviderRegistry.Core.Query.Contracts.TestDoubles.Establi
 
 public static class EstablishmentGovernorAggregateTestDoubles
 {
-    public static EstablishmentGovernorAggregate Stub()
+    public static EstablishmentGovernorAggregate Stub(long urn = 123456)
     {
         return new EstablishmentGovernorAggregate
         {
-            EstablishmentUrn = 123456,
+            EstablishmentUrn = urn,
             GovernorId = "GOV001",
             Title = "Mr",
             FirstName = "Joe",

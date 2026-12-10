@@ -5,30 +5,50 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DfE.EducationProviderRegistry.Core.Query.Test.Database.Data.Groups;
 
-internal sealed class GroupAggregateSeeder : ISeedDataHandler<IEnumerable<GroupAggregate>, GroupAggregates>
+internal sealed class GroupAggregateSeeder :
+    ISeedDataHandler<IEnumerable<GroupAggregateSeedData>, GroupAggregates>
 {
-    public async Task<GroupAggregates> PersistAsync(IEnumerable<GroupAggregate> input, EducationProviderRegistryDbContext dbContext, CancellationToken ct = default)
+    public async Task<GroupAggregates> PersistAsync(
+        IEnumerable<GroupAggregateSeedData> input,
+        EducationProviderRegistryDbContext dbContext,
+        CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(input);
 
-        List<GroupAggregate> seed = [.. input];
+        List<GroupAggregateSeedData> seed = [.. input];
 
         if (seed.Count == 0)
         {
             return new GroupAggregates(values: []);
         }
 
+        List<GroupAggregate> groups =
+            [.. seed.Select(x => x.Group)];
+
+        List<GroupGovernorAggregate> governors =
+            [.. seed.SelectMany(x => x.Governors)];
+
         await dbContext.BulkInsertAsync(
-            input,
-            bulkConfig: new BulkConfig() { SetOutputIdentity = true },
+            groups,
+            bulkConfig: new BulkConfig { SetOutputIdentity = true },
             cancellationToken: ct);
 
-        long[] seededIds = [.. input.Select(estab => estab.GroupAggregateId)];
+        if (governors.Count > 0)
+        {
+            await dbContext.BulkInsertAsync(
+                governors,
+                bulkConfig: new BulkConfig { SetOutputIdentity = true },
+                cancellationToken: ct);
+        }
+
+        long[] seededIds =
+            [.. groups.Select(x => x.GroupAggregateId)];
 
         IQueryable<GroupAggregate> aggregate =
-            dbContext.GroupAggregate.Where((group) =>
+            dbContext.GroupAggregate.Where(group =>
                 seededIds.Contains(group.GroupAggregateId));
 
-        return new GroupAggregates(values: await aggregate.ToArrayAsync(cancellationToken: ct));
+        return new GroupAggregates(
+            values: await aggregate.ToArrayAsync(cancellationToken: ct));
     }
 }
