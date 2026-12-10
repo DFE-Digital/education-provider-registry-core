@@ -5,13 +5,6 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DfE.EducationProviderRegistry.Core.Query.Test.Database.Data.Establishments;
 
-public sealed class EstablishmentAggregateSeedData
-{
-    public required EstablishmentAggregate Establishment { get; init; }
-
-    public IReadOnlyCollection<EstablishmentGovernorAggregate> Governors { get; init; } = [];
-}
-
 internal sealed class EstablishmentAggregateSeeder :
     ISeedDataHandler<
         IEnumerable<EstablishmentAggregateSeedData>,

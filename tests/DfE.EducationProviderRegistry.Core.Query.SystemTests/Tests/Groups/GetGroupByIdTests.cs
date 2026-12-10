@@ -36,9 +36,14 @@ public sealed class GetGroupByIdTests : UseCaseIntegrationTestBase
             .WithTypeCode("02")
             .Build();
 
+        GroupAggregateSeedData seedData = new()
+        {
+            Group = group
+        };
+
         await DatabaseFixture.SeedAsync<
-            IEnumerable<GroupAggregate>,
-            GroupAggregates>([group], TestContext.Current.CancellationToken);
+            IEnumerable<GroupAggregateSeedData>, GroupAggregates>(
+                [seedData], TestContext.Current.CancellationToken);
 
         GetGroupByGroupUidRequest request = new(GroupUid: "12345");
 

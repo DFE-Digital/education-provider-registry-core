@@ -13,7 +13,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddSingleton<ISeedDataHandler<IEnumerable<SearchAggregate>, SearchableSearchAggregates>, SearchAggregateCollectionSeedHandler>();
         services.AddSingleton<ISeedDataHandler<IEnumerable<EstablishmentAggregateSeedData>, EstablishmentAggregates>, EstablishmentAggregateSeeder>();
-        services.AddSingleton<ISeedDataHandler<IEnumerable<GroupAggregate>, GroupAggregates>, GroupAggregateSeeder>();
+        services.AddSingleton<ISeedDataHandler<IEnumerable<GroupAggregateSeedData>, GroupAggregates>, GroupAggregateSeeder>();
         services.AddScoped<EducationProviderRegistryDatabaseFixture>();
 
         return services;
