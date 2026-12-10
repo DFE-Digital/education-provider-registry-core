@@ -35,7 +35,7 @@ public sealed class SearchDownloadResultUseCase :
     {
         try
         {
-            await _searchDownloadRepository
+            DatasetFile? downloadedFile = await _searchDownloadRepository
                 .DownloadSearchResultAsync(
                     SearchDownloadRepositoryRequest.Create(
                         searchTerms: request.SearchTerms,
@@ -45,7 +45,7 @@ public sealed class SearchDownloadResultUseCase :
                         request.FilterRequests),
                     cancellationToken);
 
-            SearchDownloadResponse response = new();
+            SearchDownloadResponse response = new(downloadedFile);
 
             return UseCaseResponse<SearchDownloadResponse>.Success(response);
         }
@@ -59,7 +59,9 @@ public sealed class SearchDownloadResultUseCase :
                 nameof(SearchDownloadResultUseCase),
                 message);
 
-            return UseCaseResponse<SearchDownloadResponse>.Failure(model: new SearchDownloadResponse(), error: message);
+            return UseCaseResponse<SearchDownloadResponse>.Failure(
+                model: new SearchDownloadResponse(downloadedFile: null),
+                error: message);
         }
         catch (DownloadException ex)
         {
@@ -71,7 +73,9 @@ public sealed class SearchDownloadResultUseCase :
                 nameof(SearchDownloadResultUseCase),
                 message);
 
-            return UseCaseResponse<SearchDownloadResponse>.Failure(model: new SearchDownloadResponse(), error: message);
+            return UseCaseResponse<SearchDownloadResponse>.Failure(
+                model: new SearchDownloadResponse(downloadedFile: null),
+                error: message);
         }
         catch (Exception ex)
         {
@@ -83,7 +87,9 @@ public sealed class SearchDownloadResultUseCase :
                 nameof(SearchDownloadResultUseCase),
                 message);
 
-            return UseCaseResponse<SearchDownloadResponse>.Failure(model: new SearchDownloadResponse(), error: message);
+            return UseCaseResponse<SearchDownloadResponse>.Failure(
+                model: new SearchDownloadResponse(downloadedFile: null),
+                error: message);
         }
     }
 }

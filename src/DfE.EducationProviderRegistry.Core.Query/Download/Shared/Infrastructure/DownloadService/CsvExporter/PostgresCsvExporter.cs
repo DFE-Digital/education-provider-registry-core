@@ -2,7 +2,7 @@
 using Npgsql;
 using System.Buffers;
 
-namespace DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadServiceNew.CsvExporter;
+namespace DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService.CsvExporter;
 
 public sealed class PostgresCsvExporter : IPostgresCsvExporter
 {

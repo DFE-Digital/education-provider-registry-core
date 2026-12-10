@@ -3,7 +3,9 @@ using System.Linq.Expressions;
 using DfE.Core.Libraries.CleanArchitecture.Application;
 using DfE.Core.Libraries.CrossCutting.Mapper;
 using DfE.Core.Libraries.QueryEngine;
+using DfE.Core.Libraries.QueryEngine.Predicate.Orchestration.Configured.Options;
 using DfE.Core.Libraries.QueryEngine.Predicate.Orchestration.Search;
+using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService.Compression;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Infrastructure;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Mappers;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Filter;
@@ -22,7 +24,6 @@ using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.Filtering.O
 using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.Mappers;
 using DfE.EducationProviderRegistry.Data.DatabaseModels.Context;
 using DfE.EducationProviderRegistry.Data.DatabaseModels.Models;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -62,21 +63,10 @@ public static class CompositionRoot
             IMapper<
                 IReadOnlyCollection<SearchTermRequest>,
                 IReadOnlyCollection<SearchTerm>>,
-            SearchRequestTermToSearchRequestMapper>(); 
+            SearchRequestTermToSearchRequestMapper>();
 
-
-        //////////////////////////////////////////////////////////////////////////////////
-        ///
-
-
-        services.Configure<Dictionary<string, DfE.Core.Libraries.QueryEngine.Predicate.Orchestration.Configured.Options.ConfiguredSpecificationProfile>>(
-                                configuration.GetSection("ExportProfiles"));
-
-
-        //////////////////////////////////////////////////////////////////////////////////
-
-
-
+        services.Configure<Dictionary<string, ConfiguredSpecificationProfile>>(
+            configuration.GetSection("ExportProfiles"));
 
         return services;
     }
@@ -95,11 +85,23 @@ public static class CompositionRoot
 
         services
             .AddSqlQueryEngineServices<SearchAggregate, EducationProviderRegistryDbContext>(
-                    configuration,
-                    defaultFuzzyThreshold: 0.3f);
+                configuration,
+                defaultFuzzyThreshold: 0.3f);
+
+        services
+            .AddSqlQueryEngineServices<GroupDownloadAggregate, EducationProviderRegistryDbContext>(
+                configuration,
+                defaultFuzzyThreshold: 0.3f);
+
+        services
+            .AddSqlQueryEngineServices<EstablishmentDownloadAggregate, EducationProviderRegistryDbContext>(
+                configuration,
+                defaultFuzzyThreshold: 0.3f);
 
         services
             .AddEfCoreQueryableSource<EducationProviderRegistryDbContext>();
+
+        services.TryAddScoped(typeof(IZipExportService<>), typeof(ZipExportService<>));
 
         // ---------------------------------------------------------
         // Mappers

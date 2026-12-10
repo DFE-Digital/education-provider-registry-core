@@ -9,8 +9,6 @@ using DfE.EducationProviderRegistry.Core.Query.Download.Search.Application.UseCa
 using DfE.EducationProviderRegistry.Core.Query.Download.Search.Application.UseCases.Request;
 using DfE.EducationProviderRegistry.Core.Query.Download.Search.Application.UseCases.Response;
 using DfE.EducationProviderRegistry.Core.Query.Download.Search.Infrastructure;
-using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService.Exporters;
-using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService.Exporters.Csv;
 using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.QueryEngine;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
@@ -38,14 +36,6 @@ public static class CompositionRoot
             IDatasetDownloadRepository,
             DatasetDownloadRepository>();
 
-        services.TryAddScoped<
-            IQueryEngine,
-            StubQueryEngine>();
-
-        services.TryAddTransient<
-            IDownloadExporter,
-            PostgresCsvDownloadExporter>();
-
         return services;
     }
 
@@ -63,14 +53,6 @@ public static class CompositionRoot
         services.TryAddScoped<
             ISearchDownloadRepository,
             SearchDownloadRepository>();
-
-        services.TryAddScoped<
-            IQueryEngine,
-            StubQueryEngine>();
-
-        services.TryAddTransient<
-            IDownloadExporter,
-            PostgresCsvDownloadExporter>();
 
         return services;
     }

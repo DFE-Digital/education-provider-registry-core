@@ -1,14 +1,17 @@
 ﻿using System.IO.Compression;
 using DfE.Core.Libraries.QueryEngine;
-using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadServiceNew.CsvExporter;
-using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadServiceNew.DownloadQueue;
+using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService.CsvExporter;
+using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService.DownloadQueue;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadServiceNew;
+namespace DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService;
 
 public sealed class FileDownloadBackgroundService<TInput> : IFileDownloadBackgroundService<TInput>
 {
+    private const int StreamBufferSize = 32 * 1024;
+    private const string TempBatchSubfolder = "dfe-epr-batch-zip";
+
     private readonly IBackgroundTaskQueue _taskQueue;
 
     public FileDownloadBackgroundService(IBackgroundTaskQueue taskQueue)
@@ -46,9 +49,38 @@ public sealed class FileDownloadBackgroundService<TInput> : IFileDownloadBackgro
             });
     }
 
-    public async Task QueueBatchZipAsync<TEntity, TProjection>(
+    public Task QueueBatchZipAsync<TEntity, TProjection>(
         IReadOnlyCollection<FileDownloadRequest<TEntity, TProjection>> downloadRequests,
         string zipOutputPath,
+        CancellationToken cancellationToken) where TEntity : class
+    {
+        return EnqueueBatchZipCoreAsync(
+            downloadRequests,
+            zipOutputPath,
+            completionSource: null,
+            cancellationToken);
+    }
+
+    public async Task QueueBatchZipAndWaitAsync<TEntity, TProjection>(
+        IReadOnlyCollection<FileDownloadRequest<TEntity, TProjection>> downloadRequests,
+        string zipOutputPath,
+        CancellationToken cancellationToken) where TEntity : class
+    {
+        TaskCompletionSource completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        await EnqueueBatchZipCoreAsync(
+            downloadRequests,
+            zipOutputPath,
+            completionSource,
+            cancellationToken);
+
+        await completionSource.Task.WaitAsync(cancellationToken);
+    }
+
+    private async Task EnqueueBatchZipCoreAsync<TEntity, TProjection>(
+        IReadOnlyCollection<FileDownloadRequest<TEntity, TProjection>> downloadRequests,
+        string zipOutputPath,
+        TaskCompletionSource? completionSource,
         CancellationToken cancellationToken) where TEntity : class
     {
         ArgumentNullException.ThrowIfNull(downloadRequests);
@@ -56,6 +88,7 @@ public sealed class FileDownloadBackgroundService<TInput> : IFileDownloadBackgro
 
         if (downloadRequests.Count == 0)
         {
+            completionSource?.TrySetResult();
             return;
         }
 
@@ -64,26 +97,30 @@ public sealed class FileDownloadBackgroundService<TInput> : IFileDownloadBackgro
         await _taskQueue.QueueBackgroundWorkItemAsync(
             async (serviceProvider, token) =>
             {
-                IQueryEngine<IQueryable> queryEngine =
-                    serviceProvider.GetRequiredService<IQueryEngine<IQueryable>>();
-
-                IPostgresCsvExporter postgresCsvExporter =
-                    serviceProvider.GetRequiredService<IPostgresCsvExporter>();
-
                 string stagingDir = Path.Combine(
                     Path.GetTempPath(),
-                    "dfe-epr-batch-zip",
+                    TempBatchSubfolder,
                     Guid.NewGuid().ToString("N"));
 
                 Directory.CreateDirectory(stagingDir);
 
                 try
                 {
+                    using CancellationTokenSource linkedCts =
+                        CancellationTokenSource.CreateLinkedTokenSource(token, cancellationToken);
+                    CancellationToken effectiveToken = linkedCts.Token;
+
+                    IQueryEngine<IQueryable> queryEngine =
+                        serviceProvider.GetRequiredService<IQueryEngine<IQueryable>>();
+
+                    IPostgresCsvExporter postgresCsvExporter =
+                        serviceProvider.GetRequiredService<IPostgresCsvExporter>();
+
                     List<(string EntryName, string TempCsvPath)> stagedFiles = [];
 
                     for (int i = 0; i < requestsSnapshot.Length; i++)
                     {
-                        token.ThrowIfCancellationRequested();
+                        effectiveToken.ThrowIfCancellationRequested();
 
                         FileDownloadRequest<TEntity, TProjection> req = requestsSnapshot[i];
                         string entryName = !string.IsNullOrWhiteSpace(req.OutputPath)
@@ -101,7 +138,7 @@ public sealed class FileDownloadBackgroundService<TInput> : IFileDownloadBackgro
                         await postgresCsvExporter.ExportAsync(
                             tempCsvPath,
                             sql,
-                            token);
+                            effectiveToken);
 
                         stagedFiles.Add((entryName, tempCsvPath));
                     }
@@ -118,39 +155,59 @@ public sealed class FileDownloadBackgroundService<TInput> : IFileDownloadBackgro
                         File.Delete(zipOutputPath);
                     }
 
-                    await using FileStream zipStream = new(
+                    await using (FileStream zipStream = new(
                         zipOutputPath,
                         FileMode.Create,
                         FileAccess.Write,
                         FileShare.None,
-                        bufferSize: 32 * 1024,
-                        useAsync: true);
-
-                    using ZipArchive archive = new(zipStream, ZipArchiveMode.Create, leaveOpen: false);
-
-                    foreach ((string entryName, string tempCsvPath) in stagedFiles)
+                        bufferSize: StreamBufferSize,
+                        useAsync: true))
                     {
-                        token.ThrowIfCancellationRequested();
+                        using ZipArchive archive = new(zipStream, ZipArchiveMode.Create, leaveOpen: false);
 
-                        ZipArchiveEntry entry = archive.CreateEntry(entryName, CompressionLevel.Optimal);
+                        foreach ((string entryName, string tempCsvPath) in stagedFiles)
+                        {
+                            effectiveToken.ThrowIfCancellationRequested();
 
-                        await using Stream entryStream = await entry.OpenAsync(token);
-                        await using FileStream csvStream = new(
-                            tempCsvPath,
-                            FileMode.Open,
-                            FileAccess.Read,
-                            FileShare.Read,
-                            bufferSize: 32 * 1024,
-                            useAsync: true);
+                            ZipArchiveEntry entry = archive.CreateEntry(entryName, CompressionLevel.Optimal);
 
-                        await csvStream.CopyToAsync(entryStream, token);
+                            await using Stream entryStream = await entry.OpenAsync(effectiveToken);
+                            await using FileStream csvStream = new(
+                                tempCsvPath,
+                                FileMode.Open,
+                                FileAccess.Read,
+                                FileShare.Read,
+                                bufferSize: StreamBufferSize,
+                                useAsync: true);
+
+                            await csvStream.CopyToAsync(entryStream, effectiveToken);
+                        }
                     }
+
+                    completionSource?.TrySetResult();
+                }
+                catch (OperationCanceledException ex)
+                {
+                    completionSource?.TrySetCanceled(ex.CancellationToken);
+                    throw;
+                }
+                catch (Exception ex)
+                {
+                    completionSource?.TrySetException(ex);
+                    throw;
                 }
                 finally
                 {
                     if (Directory.Exists(stagingDir))
                     {
-                        Directory.Delete(stagingDir, recursive: true);
+                        try
+                        {
+                            Directory.Delete(stagingDir, recursive: true);
+                        }
+                        catch
+                        {
+                            // Ignore cleanup failure in background worker
+                        }
                     }
                 }
             });

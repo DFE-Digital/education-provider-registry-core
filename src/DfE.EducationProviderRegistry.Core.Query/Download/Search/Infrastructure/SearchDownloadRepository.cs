@@ -3,80 +3,64 @@ using System.Linq.Expressions;
 using DfE.Core.Libraries.CrossCutting.Mapper;
 using DfE.Core.Libraries.DesignPatterns.Specification;
 using DfE.Core.Libraries.DesignPatterns.Specification.Extensions;
-using DfE.Core.Libraries.QueryEngine;
 using DfE.Core.Libraries.QueryEngine.Predicate.Orchestration;
-using DfE.Core.Libraries.QueryEngine.Predicate.Orchestration.Configured.Options;
 using DfE.Core.Libraries.QueryEngine.Predicate.Orchestration.Search;
-using DfE.Core.Libraries.QueryEngine.Projection;
+using DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Application.Models;
 using DfE.EducationProviderRegistry.Core.Query.Download.Search.Application.Infrastructure;
 using DfE.EducationProviderRegistry.Core.Query.Download.Search.Infrastructure.DataTransferObjects;
-using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadServiceNew;
+using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService.Compression;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Filter;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.UseCases.Request;
 using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.Filtering;
 using DfE.EducationProviderRegistry.Data.DatabaseModels.Models;
-using Microsoft.Extensions.Options;
 
 namespace DfE.EducationProviderRegistry.Core.Query.Download.Search.Infrastructure;
 
 public sealed class SearchDownloadRepository : ISearchDownloadRepository
 {
     private const string ExportProfileKey = "AllEstablishmentsDownload";
-    private readonly IFileDownloadBackgroundService<SearchAggregate> _fileDownloadBackgroundService;
+    private const string TempSubfolderName = "dfe-epr-search-downloads";
+
+    private readonly IZipExportService<SearchAggregate> _zipExportService;
     private readonly IMapper<
-            IReadOnlyCollection<SearchTermRequest>,
-            IReadOnlyCollection<SearchTerm>> _termMapper;
-    private readonly IOptionsSnapshot<ConfiguredSpecificationProfile> _configuredSpecificationProfile;
+        IReadOnlyCollection<SearchTermRequest>,
+        IReadOnlyCollection<SearchTerm>> _termMapper;
     private readonly ISpecificationOrchestrator<
         SearchAggregate, IEnumerable<SearchTerm>> _searchTermOrchestrator;
     private readonly IMapper<
-            ReadOnlyCollection<FilterRequest>,
-            ReadOnlyCollection<SearchFilterRequest>> _filterMapper;
+        ReadOnlyCollection<FilterRequest>,
+        ReadOnlyCollection<SearchFilterRequest>> _filterMapper;
     private readonly ISearchFilterExpressionsBuilder<SearchAggregate> _searchFilterExpressionsBuilder;
 
     public SearchDownloadRepository(
-        IQueryEngine<IQueryable> queryEngine,
-        IFileDownloadBackgroundService<SearchAggregate> fileDownloadBackgroundService,
+        IZipExportService<SearchAggregate> zipExportService,
         IMapper<
             IReadOnlyCollection<SearchTermRequest>,
             IReadOnlyCollection<SearchTerm>> termMapper,
-        IOptionsSnapshot<ConfiguredSpecificationProfile> configuredSpecificationProfile,
         ISpecificationOrchestrator<SearchAggregate, IEnumerable<SearchTerm>> searchTermOrchestrator,
         IMapper<
             ReadOnlyCollection<FilterRequest>,
             ReadOnlyCollection<SearchFilterRequest>> filterMapper,
         ISearchFilterExpressionsBuilder<SearchAggregate> searchFilterExpressionsBuilder)
     {
-        ArgumentNullException.ThrowIfNull(fileDownloadBackgroundService);
+        ArgumentNullException.ThrowIfNull(zipExportService);
         ArgumentNullException.ThrowIfNull(termMapper);
-        ArgumentNullException.ThrowIfNull(configuredSpecificationProfile);
         ArgumentNullException.ThrowIfNull(searchTermOrchestrator);
         ArgumentNullException.ThrowIfNull(filterMapper);
         ArgumentNullException.ThrowIfNull(searchFilterExpressionsBuilder);
 
-        _fileDownloadBackgroundService = fileDownloadBackgroundService;
+        _zipExportService = zipExportService;
         _termMapper = termMapper;
-        _configuredSpecificationProfile = configuredSpecificationProfile;
         _searchTermOrchestrator = searchTermOrchestrator;
         _filterMapper = filterMapper;
         _searchFilterExpressionsBuilder = searchFilterExpressionsBuilder;
     }
 
-    public async Task DownloadSearchResultAsync(
+    public async Task<DatasetFile?> DownloadSearchResultAsync(
         SearchDownloadRepositoryRequest request,
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-
-        ConfiguredSpecificationProfile exportProfile =
-            _configuredSpecificationProfile.Get(ExportProfileKey);
-
-        if (exportProfile.SelectedColumns.Count == 0 &&
-            exportProfile.Groups.Count == 0)
-        {
-            throw new InvalidOperationException(
-                $"Export profile '{ExportProfileKey}' was not found or is empty in configuration.");
-        }
 
         IReadOnlyCollection<SearchTerm> searchTerms = _termMapper.Map(request.SearchTerms);
         ISpecification<SearchAggregate> searchSpecification =
@@ -91,33 +75,25 @@ public sealed class SearchDownloadRepository : ISearchDownloadRepository
             _filterMapper.Map(filterRequests);
 
         Expression<Func<SearchAggregate, bool>>? filterPredicate =
-            _searchFilterExpressionsBuilder
-                .BuildSearchFilterExpression(mappedFilters);
+            _searchFilterExpressionsBuilder.BuildSearchFilterExpression(mappedFilters);
 
         ISpecification<SearchAggregate> combinedSpecification =
             CombineSpecifications(searchSpecification, filterPredicate);
 
-        string outputPath =
-            $"Establishment_Results_{DateTime.Now:yyyyMMdd_HHmmss}.csv";
+        DateTime downloadTimestamp = DateTime.Now;
+        string archiveBaseName = $"Establishment_Results_{downloadTimestamp:yyyyMMdd_HHmmss}";
+        string csvFileName = $"{archiveBaseName}.csv";
 
-        if (exportProfile.SelectedColumns is null ||
-            exportProfile.SelectedColumns.Count == 0)
-        {
-            throw new InvalidOperationException(
-                $"Export profile '{ExportProfileKey}' does not define any SelectedColumns.");
-        }
+        (string, string, ISpecification<SearchAggregate>?)[] items =
+        [
+            (ExportProfileKey, csvFileName, combinedSpecification)
+        ];
 
-        IReadOnlyCollection<string> columns = [.. exportProfile.SelectedColumns];
-
-        Expression<Func<SearchAggregate, SearchAggregateDto>> searchProjection =
-            ConfiguredProjectionExpressionBuilder
-                .BuildDynamicProjection<SearchAggregate, SearchAggregateDto>(columns);
-
-        FileDownloadRequest<SearchAggregate, SearchAggregateDto> fileDownloadRequest =
-            new(combinedSpecification, searchProjection, outputPath);
-
-        await _fileDownloadBackgroundService
-            .QueueAsync(fileDownloadRequest, cancellationToken);
+        return await _zipExportService.ExportProfileBatchToZipAsync<SearchAggregateDto>(
+            TempSubfolderName,
+            archiveBaseName,
+            items,
+            cancellationToken);
     }
 
     private static ISpecification<SearchAggregate> CombineSpecifications(

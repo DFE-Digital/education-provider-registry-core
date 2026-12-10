@@ -1,6 +1,6 @@
 ﻿using System.Threading.Channels;
 
-namespace DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadServiceNew.DownloadQueue;
+namespace DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService.DownloadQueue;
 
 public class BackgroundTaskQueue : IBackgroundTaskQueue
 {
