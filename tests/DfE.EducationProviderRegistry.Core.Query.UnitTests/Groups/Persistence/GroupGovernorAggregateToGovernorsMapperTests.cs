@@ -38,16 +38,18 @@ public sealed class GroupGovernorAggregateToGovernorsMapperTests
     public void Map_GivenGovernor_ShouldMapAllProperties()
     {
         // Arrange
-        GroupGovernorAggregate governor = GroupGovernorAggregateTestDoubles.CreateWith(
-            governorId: "1548386",
-            firstName: "Simon",
-            lastName: "Sanger-Anderson",
-            role: "Chair of Trustees",
-            roleOrder: 30,
-            title: "Mr",
-            appointingBody: "Appointed by trustees",
-            appointmentStartDate: new DateOnly(2016, 12, 5),
-            appointmentEndDate: new DateOnly(2026, 8, 27));
+        GroupGovernorAggregate governor =
+            GroupGovernorAggregateBuilder.Create()
+                .WithGovernorId("1548386")
+                .WithFirstName("Simon")
+                .WithLastName("Sanger-Anderson")
+                .WithRole("Chair of Trustees")
+                .WithRoleOrder(30)
+                .WithTitle("Mr")
+                .WithAppointingBody("Appointed by trustees")
+                .WithAppointmentStartDate(new DateOnly(2016, 12, 5))
+                .WithAppointmentEndDate(new DateOnly(2026, 8, 27))
+                .Build();
 
         GroupGovernorAggregateToGovernorsMapper sut = new();
 
@@ -71,8 +73,10 @@ public sealed class GroupGovernorAggregateToGovernorsMapperTests
     public void Map_GivenGovernorWithNoEndDate_ShouldMapNullEndDate()
     {
         // Arrange
-        GroupGovernorAggregate governor = GroupGovernorAggregateTestDoubles.CreateWith(
-            appointmentEndDate: null);
+        GroupGovernorAggregate governor =
+            GroupGovernorAggregateBuilder.Create()
+                .WithAppointmentEndDate(null)
+                .Build();
 
         GroupGovernorAggregateToGovernorsMapper sut = new();
 
@@ -89,20 +93,23 @@ public sealed class GroupGovernorAggregateToGovernorsMapperTests
     public void Map_GivenMultipleGovernorRoles_ShouldMapAllGovernors()
     {
         // Arrange
-        GroupGovernorAggregate chair = GroupGovernorAggregateTestDoubles.CreateWith(
-            governorId: "1000001",
-            role: "Chair of Trustees",
-            roleOrder: 30);
+        GroupGovernorAggregate chair = GroupGovernorAggregateBuilder.Create()
+            .WithGovernorId("1000001")
+            .WithRole("Chair of Trustees")
+            .WithRoleOrder(30)
+            .Build();
 
-        GroupGovernorAggregate member = GroupGovernorAggregateTestDoubles.CreateWith(
-            governorId: "1000002",
-            role: "Member",
-            roleOrder: 50);
+        GroupGovernorAggregate member = GroupGovernorAggregateBuilder.Create()
+            .WithGovernorId("1000002")
+            .WithRole("Member")
+            .WithRoleOrder(50)
+            .Build();
 
-        GroupGovernorAggregate accountingOfficer = GroupGovernorAggregateTestDoubles.CreateWith(
-            governorId: "1000003",
-            role: "Accounting Officer",
-            roleOrder: 60);
+        GroupGovernorAggregate accountingOfficer = GroupGovernorAggregateBuilder.Create()
+            .WithGovernorId("1000003")
+            .WithRole("Accounting Officer")
+            .WithRoleOrder(60)
+            .Build();
 
         GroupGovernorAggregateToGovernorsMapper sut = new();
 
