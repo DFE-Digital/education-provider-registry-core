@@ -4,6 +4,7 @@ using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.Do
 using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService.DownloadQueue;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 
 namespace DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService;
 
@@ -13,11 +14,16 @@ public sealed class FileDownloadBackgroundService<TInput> : IFileDownloadBackgro
     private const string TempBatchSubfolder = "dfe-epr-batch-zip";
 
     private readonly IBackgroundTaskQueue _taskQueue;
+    private readonly ILogger<FileDownloadBackgroundService<TInput>>? _logger;
 
-    public FileDownloadBackgroundService(IBackgroundTaskQueue taskQueue)
+    public FileDownloadBackgroundService(
+        IBackgroundTaskQueue taskQueue,
+        ILogger<FileDownloadBackgroundService<TInput>>? logger = null)
     {
         ArgumentNullException.ThrowIfNull(taskQueue);
+
         _taskQueue = taskQueue;
+        _logger = logger;
     }
 
     public async Task QueueAsync<TEntity, TProjection>(
@@ -211,22 +217,48 @@ public sealed class FileDownloadBackgroundService<TInput> : IFileDownloadBackgro
                 }
                 finally
                 {
-                    if (Directory.Exists(stagingDir))
-                    {
-                        try
-                        {
-                            Directory.Delete(stagingDir, recursive: true);
-                        }
-                        catch
-                        {
-                            // Ignore cleanup failure in background worker
-                        }
-                    }
+                    TryDeleteDirectory(stagingDir);
                 }
             });
     }
 
-    private static void TryDeleteFile(string? filePath)
+    private void TryDeleteDirectory(string? directoryPath)
+    {
+        if (string.IsNullOrWhiteSpace(directoryPath) || !Directory.Exists(directoryPath))
+        {
+            return;
+        }
+
+        string tempRoot = Path.GetFullPath(Path.GetTempPath());
+        string fullDirectoryPath = Path.GetFullPath(directoryPath);
+        string relativePath = Path.GetRelativePath(tempRoot, fullDirectoryPath);
+
+        if (string.IsNullOrEmpty(relativePath) ||
+            relativePath == "." ||
+            Path.IsPathRooted(relativePath) ||
+            relativePath.StartsWith("..", StringComparison.Ordinal))
+        {
+            _logger?.LogWarning(
+                "Skipped deleting staging directory '{StagingDirectory}' because it is outside temp root '{TempRoot}'.",
+                fullDirectoryPath,
+                tempRoot);
+            return;
+        }
+
+        try
+        {
+            Directory.Delete(fullDirectoryPath, recursive: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            _logger?.LogWarning(
+                ex,
+                "Failed to delete temporary staging directory '{StagingDirectory}' during cleanup.",
+                fullDirectoryPath);
+        }
+    }
+
+    private void TryDeleteFile(string? filePath)
     {
         if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
         {
@@ -239,7 +271,10 @@ public sealed class FileDownloadBackgroundService<TInput> : IFileDownloadBackgro
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            // Best-effort cleanup of partial output archive
+            _logger?.LogWarning(
+                ex,
+                "Failed to delete partial output file '{FilePath}' during cleanup.",
+                filePath);
         }
     }
 }
