@@ -2,9 +2,9 @@
 using System.Linq.Expressions;
 using DfE.Core.Libraries.CrossCutting.Mapper;
 using DfE.Core.Libraries.DesignPatterns.Specification;
-using DfE.Core.Libraries.DesignPatterns.Specification.Extensions;
 using DfE.Core.Libraries.QueryEngine.Predicate.Orchestration;
 using DfE.Core.Libraries.QueryEngine.Predicate.Orchestration.Search;
+using DfE.Core.Libraries.QueryEngine.Predicate.Specifications.Helpers;
 using DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Application.Models;
 using DfE.EducationProviderRegistry.Core.Query.Download.Search.Application.Infrastructure;
 using DfE.EducationProviderRegistry.Core.Query.Download.Search.Infrastructure.DataTransferObjects;
@@ -21,7 +21,7 @@ public sealed class SearchDownloadRepository : ISearchDownloadRepository
     private const string ExportProfileKey = "AllEstablishmentsDownload";
     private const string TempSubfolderName = "dfe-epr-search-downloads";
 
-    private readonly IZipExportService<SearchAggregate> _zipExportService;
+    private readonly IZipExporter<SearchAggregate> _zipExportService;
     private readonly IMapper<
         IReadOnlyCollection<SearchTermRequest>,
         IReadOnlyCollection<SearchTerm>> _termMapper;
@@ -33,7 +33,7 @@ public sealed class SearchDownloadRepository : ISearchDownloadRepository
     private readonly ISearchFilterExpressionsBuilder<SearchAggregate> _searchFilterExpressionsBuilder;
 
     public SearchDownloadRepository(
-        IZipExportService<SearchAggregate> zipExportService,
+        IZipExporter<SearchAggregate> zipExportService,
         IMapper<
             IReadOnlyCollection<SearchTermRequest>,
             IReadOnlyCollection<SearchTerm>> termMapper,
@@ -62,64 +62,46 @@ public sealed class SearchDownloadRepository : ISearchDownloadRepository
     {
         ArgumentNullException.ThrowIfNull(request);
 
-        IReadOnlyCollection<SearchTerm> searchTerms = _termMapper.Map(request.SearchTerms);
+        IReadOnlyCollection<SearchTerm> searchTerms =
+            _termMapper.Map(request.SearchTerms);
+
         ISpecification<SearchAggregate> searchSpecification =
             _searchTermOrchestrator.Orchestrate(searchTerms);
 
         ReadOnlyCollection<FilterRequest> filterRequests =
             request.SearchFilterRequests is not null
-                ? new ReadOnlyCollection<FilterRequest>([.. request.SearchFilterRequests])
+                ? new ReadOnlyCollection<FilterRequest>(
+                    [.. request.SearchFilterRequests])
                 : new ReadOnlyCollection<FilterRequest>([]);
 
         ReadOnlyCollection<SearchFilterRequest> mappedFilters =
             _filterMapper.Map(filterRequests);
 
         Expression<Func<SearchAggregate, bool>>? filterPredicate =
-            _searchFilterExpressionsBuilder.BuildSearchFilterExpression(mappedFilters);
+            _searchFilterExpressionsBuilder
+                .BuildSearchFilterExpression(mappedFilters);
 
         ISpecification<SearchAggregate> combinedSpecification =
-            CombineSpecifications(searchSpecification, filterPredicate);
+            searchSpecification
+                .CombineSpecifications<SearchAggregate>(filterPredicate);
 
         DateTime downloadTimestamp = DateTime.Now;
         string archiveBaseName = $"Establishment_Results_{downloadTimestamp:yyyyMMdd_HHmmss}";
         string csvFileName = $"{archiveBaseName}.csv";
 
-        (string, string, ISpecification<SearchAggregate>?)[] items =
+        FileBatchItem<SearchAggregate>[] items =
         [
-            (ExportProfileKey, csvFileName, combinedSpecification)
+            new FileBatchItem<SearchAggregate>(
+                FileNameKey: ExportProfileKey,
+                CsvFileName: csvFileName,
+                SpecificationOverride: combinedSpecification)
         ];
 
-        return await _zipExportService.ExportProfileBatchToZipAsync<SearchAggregateDto>(
-            TempSubfolderName,
-            archiveBaseName,
-            items,
-            cancellationToken);
-    }
-
-    private static ISpecification<SearchAggregate> CombineSpecifications(
-        ISpecification<SearchAggregate>? searchSpecification,
-        Expression<Func<SearchAggregate, bool>>? filterPredicate)
-    {
-        ISpecification<SearchAggregate>? filterSpecification = filterPredicate is not null
-            ? new PredicateSpecification<SearchAggregate>(filterPredicate)
-            : null;
-
-        return (searchSpecification, filterSpecification) switch
-        {
-            (not null, not null) => searchSpecification.And(filterSpecification),
-            (not null, null) => searchSpecification,
-            (null, not null) => filterSpecification,
-            (null, null) => new PredicateSpecification<SearchAggregate>(_ => true)
-        };
-    }
-
-    private sealed class PredicateSpecification<T>(Expression<Func<T, bool>> predicate) : ISpecification<T>
-    {
-        private readonly Expression<Func<T, bool>> _predicate =
-            predicate ?? throw new ArgumentNullException(nameof(predicate));
-
-        public Expression<Func<T, bool>> ToExpression() => _predicate;
-
-        public bool IsSatisfiedBy(T candidate) => _predicate.Compile()(candidate);
+        return await _zipExportService
+            .ExportFileBatchToZipAsync<SearchAggregateDto>(
+                TempSubfolderName,
+                archiveBaseName,
+                items,
+                cancellationToken);
     }
 }

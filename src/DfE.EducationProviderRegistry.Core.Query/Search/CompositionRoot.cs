@@ -101,7 +101,7 @@ public static class CompositionRoot
         services
             .AddEfCoreQueryableSource<EducationProviderRegistryDbContext>();
 
-        services.TryAddScoped(typeof(IZipExportService<>), typeof(ZipExportService<>));
+        services.TryAddScoped(typeof(IZipExporter<>), typeof(ZipExporter<>));
 
         // ---------------------------------------------------------
         // Mappers

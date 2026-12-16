@@ -51,7 +51,8 @@ public sealed class DownloadDatasetsUseCase :
                 nameof(DownloadDatasetsUseCase),
                 message);
 
-            return UseCaseResponse<DownloadDatasetsResponse>.Failure(model: FailureResponseModel, error: message);
+            return UseCaseResponse<DownloadDatasetsResponse>
+                .Failure(model: FailureResponseModel, error: message);
         }
         catch (DownloadException ex)
         {
@@ -63,7 +64,8 @@ public sealed class DownloadDatasetsUseCase :
                 nameof(DownloadDatasetsUseCase),
                 message);
 
-            return UseCaseResponse<DownloadDatasetsResponse>.Failure(model: FailureResponseModel, error: message);
+            return UseCaseResponse<DownloadDatasetsResponse>
+                .Failure(model: FailureResponseModel, error: message);
         }
         catch (Exception ex)
         {
@@ -75,7 +77,8 @@ public sealed class DownloadDatasetsUseCase :
                 nameof(DownloadDatasetsUseCase),
                 message);
 
-            return UseCaseResponse<DownloadDatasetsResponse>.Failure(model: FailureResponseModel, error: message);
+            return UseCaseResponse<DownloadDatasetsResponse>
+                .Failure(model: FailureResponseModel, error: message);
         }
     }
 

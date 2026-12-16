@@ -25,10 +25,15 @@ public sealed class FileDownloadBackgroundService<TInput> : IFileDownloadBackgro
         CancellationToken cancellationToken) where TEntity : class
     {
         ArgumentNullException.ThrowIfNull(downloadRequest);
+        cancellationToken.ThrowIfCancellationRequested();
 
         await _taskQueue.QueueBackgroundWorkItemAsync(
             async (serviceProvider, token) =>
             {
+                using CancellationTokenSource linkedCts =
+                    CancellationTokenSource.CreateLinkedTokenSource(token, cancellationToken);
+                CancellationToken effectiveToken = linkedCts.Token;
+
                 IQueryEngine<IQueryable> queryEngine =
                     serviceProvider.GetRequiredService<IQueryEngine<IQueryable>>();
 
@@ -45,7 +50,7 @@ public sealed class FileDownloadBackgroundService<TInput> : IFileDownloadBackgro
                 await postgresCsvExporter.ExportAsync(
                     downloadRequest.OutputPath,
                     sql,
-                    token);
+                    effectiveToken);
             });
     }
 
@@ -66,6 +71,7 @@ public sealed class FileDownloadBackgroundService<TInput> : IFileDownloadBackgro
         string zipOutputPath,
         CancellationToken cancellationToken) where TEntity : class
     {
+        cancellationToken.ThrowIfCancellationRequested();
         TaskCompletionSource completionSource = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
         await EnqueueBatchZipCoreAsync(
@@ -85,6 +91,7 @@ public sealed class FileDownloadBackgroundService<TInput> : IFileDownloadBackgro
     {
         ArgumentNullException.ThrowIfNull(downloadRequests);
         ArgumentException.ThrowIfNullOrWhiteSpace(zipOutputPath);
+        cancellationToken.ThrowIfCancellationRequested();
 
         if (downloadRequests.Count == 0)
         {
@@ -123,8 +130,12 @@ public sealed class FileDownloadBackgroundService<TInput> : IFileDownloadBackgro
                         effectiveToken.ThrowIfCancellationRequested();
 
                         FileDownloadRequest<TEntity, TProjection> req = requestsSnapshot[i];
-                        string entryName = !string.IsNullOrWhiteSpace(req.OutputPath)
+                        string rawFileName = !string.IsNullOrWhiteSpace(req.OutputPath)
                             ? Path.GetFileName(req.OutputPath)
+                            : string.Empty;
+
+                        string entryName = !string.IsNullOrWhiteSpace(rawFileName)
+                            ? rawFileName
                             : $"export_{i + 1}.csv";
 
                         string tempCsvPath = Path.Combine(stagingDir, entryName);
@@ -188,11 +199,13 @@ public sealed class FileDownloadBackgroundService<TInput> : IFileDownloadBackgro
                 }
                 catch (OperationCanceledException ex)
                 {
+                    TryDeleteFile(zipOutputPath);
                     completionSource?.TrySetCanceled(ex.CancellationToken);
                     throw;
                 }
                 catch (Exception ex)
                 {
+                    TryDeleteFile(zipOutputPath);
                     completionSource?.TrySetException(ex);
                     throw;
                 }
@@ -211,5 +224,22 @@ public sealed class FileDownloadBackgroundService<TInput> : IFileDownloadBackgro
                     }
                 }
             });
+    }
+
+    private static void TryDeleteFile(string? filePath)
+    {
+        if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+        {
+            return;
+        }
+
+        try
+        {
+            File.Delete(filePath);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Best-effort cleanup of partial output archive
+        }
     }
 }

@@ -35,15 +35,16 @@ public sealed class SearchDownloadResultUseCase :
     {
         try
         {
-            DatasetFile? downloadedFile = await _searchDownloadRepository
-                .DownloadSearchResultAsync(
-                    SearchDownloadRepositoryRequest.Create(
-                        searchTerms: request.SearchTerms,
-                        _searchCriteria.SearchFields,
-                        _searchCriteria.Facets,
-                        request.SortOrder,
-                        request.FilterRequests),
-                    cancellationToken);
+            DatasetFile? downloadedFile = await
+                _searchDownloadRepository
+                    .DownloadSearchResultAsync(
+                        SearchDownloadRepositoryRequest.Create(
+                            searchTerms: request.SearchTerms,
+                            _searchCriteria.SearchFields,
+                            _searchCriteria.Facets,
+                            request.SortOrder,
+                            request.FilterRequests),
+                        cancellationToken);
 
             SearchDownloadResponse response = new(downloadedFile);
 

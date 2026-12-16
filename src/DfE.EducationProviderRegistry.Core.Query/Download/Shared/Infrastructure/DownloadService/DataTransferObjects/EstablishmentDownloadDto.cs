@@ -1,4 +1,4 @@
-﻿namespace DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.QueryEngine.DataTransferObjects;
+﻿namespace DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService.DataTransferObjects;
 
 public sealed class EstablishmentDownloadDto
 {
