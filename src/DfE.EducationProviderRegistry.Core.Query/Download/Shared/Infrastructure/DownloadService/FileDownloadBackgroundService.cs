@@ -1,10 +1,11 @@
-﻿using System.IO.Compression;
-using DfE.Core.Libraries.QueryEngine;
+﻿using DfE.Core.Libraries.QueryEngine;
+using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService.Cleanup;
+using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService.Compression;
 using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService.CsvExporter;
 using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService.DownloadQueue;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService;
 
@@ -14,16 +15,21 @@ public sealed class FileDownloadBackgroundService<TInput> : IFileDownloadBackgro
     private const string TempBatchSubfolder = "dfe-epr-batch-zip";
 
     private readonly IBackgroundTaskQueue _taskQueue;
-    private readonly ILogger<FileDownloadBackgroundService<TInput>>? _logger;
+    private readonly ITempFileCleanupHandler _fileCleanupHandler;
+    private readonly IBatchZipArchiveBuilder _batchZipArchiveBuilder;
 
     public FileDownloadBackgroundService(
         IBackgroundTaskQueue taskQueue,
-        ILogger<FileDownloadBackgroundService<TInput>>? logger = null)
+        ITempFileCleanupHandler? fileCleanupHandler = null,
+        IBatchZipArchiveBuilder? batchZipArchiveBuilder = null)
     {
         ArgumentNullException.ThrowIfNull(taskQueue);
 
         _taskQueue = taskQueue;
-        _logger = logger;
+        _fileCleanupHandler = fileCleanupHandler
+            ?? new TempFileCleanupHandler(NullLogger<TempFileCleanupHandler>.Instance);
+        _batchZipArchiveBuilder = batchZipArchiveBuilder
+            ?? new BatchZipArchiveBuilder(_fileCleanupHandler);
     }
 
     public async Task QueueAsync<TEntity, TProjection>(
@@ -129,13 +135,14 @@ public sealed class FileDownloadBackgroundService<TInput> : IFileDownloadBackgro
                     IPostgresCsvExporter postgresCsvExporter =
                         serviceProvider.GetRequiredService<IPostgresCsvExporter>();
 
-                    List<(string EntryName, string TempCsvPath)> stagedFiles = [];
+                    List<(string EntryName, string SourceFilePath)> stagedEntries = [];
 
                     for (int i = 0; i < requestsSnapshot.Length; i++)
                     {
                         effectiveToken.ThrowIfCancellationRequested();
 
                         FileDownloadRequest<TEntity, TProjection> req = requestsSnapshot[i];
+
                         string rawFileName = !string.IsNullOrWhiteSpace(req.OutputPath)
                             ? Path.GetFileName(req.OutputPath)
                             : string.Empty;
@@ -157,124 +164,34 @@ public sealed class FileDownloadBackgroundService<TInput> : IFileDownloadBackgro
                             sql,
                             effectiveToken);
 
-                        stagedFiles.Add((entryName, tempCsvPath));
+                        stagedEntries.Add((entryName, tempCsvPath));
                     }
 
-                    string? zipDir = Path.GetDirectoryName(zipOutputPath);
-
-                    if (!string.IsNullOrWhiteSpace(zipDir))
-                    {
-                        Directory.CreateDirectory(zipDir);
-                    }
-
-                    if (File.Exists(zipOutputPath))
-                    {
-                        File.Delete(zipOutputPath);
-                    }
-
-                    await using (FileStream zipStream = new(
+                    await _batchZipArchiveBuilder.BuildZipAsync(
                         zipOutputPath,
-                        FileMode.Create,
-                        FileAccess.Write,
-                        FileShare.None,
-                        bufferSize: StreamBufferSize,
-                        useAsync: true))
-                    {
-                        using ZipArchive archive = new(zipStream, ZipArchiveMode.Create, leaveOpen: false);
-
-                        foreach ((string entryName, string tempCsvPath) in stagedFiles)
-                        {
-                            effectiveToken.ThrowIfCancellationRequested();
-
-                            ZipArchiveEntry entry = archive.CreateEntry(entryName, CompressionLevel.Optimal);
-
-                            await using Stream entryStream = await entry.OpenAsync(effectiveToken);
-                            await using FileStream csvStream = new(
-                                tempCsvPath,
-                                FileMode.Open,
-                                FileAccess.Read,
-                                FileShare.Read,
-                                bufferSize: StreamBufferSize,
-                                useAsync: true);
-
-                            await csvStream.CopyToAsync(entryStream, effectiveToken);
-                        }
-                    }
+                        stagedEntries,
+                        StreamBufferSize,
+                        effectiveToken);
 
                     completionSource?.TrySetResult();
                 }
                 catch (OperationCanceledException ex)
                 {
-                    TryDeleteFile(zipOutputPath);
+                    _fileCleanupHandler.TryDeleteFile(zipOutputPath);
                     completionSource?.TrySetCanceled(ex.CancellationToken);
                     throw;
                 }
                 catch (Exception ex)
                 {
-                    TryDeleteFile(zipOutputPath);
+                    _fileCleanupHandler.TryDeleteFile(zipOutputPath);
                     completionSource?.TrySetException(ex);
                     throw;
                 }
                 finally
                 {
-                    TryDeleteDirectory(stagingDir);
+                    _fileCleanupHandler.TryDeleteTempDirectory(stagingDir);
                 }
-            });
-    }
-
-    private void TryDeleteDirectory(string? directoryPath)
-    {
-        if (string.IsNullOrWhiteSpace(directoryPath) || !Directory.Exists(directoryPath))
-        {
-            return;
-        }
-
-        string tempRoot = Path.GetFullPath(Path.GetTempPath());
-        string fullDirectoryPath = Path.GetFullPath(directoryPath);
-        string relativePath = Path.GetRelativePath(tempRoot, fullDirectoryPath);
-
-        if (string.IsNullOrEmpty(relativePath) ||
-            relativePath == "." ||
-            Path.IsPathRooted(relativePath) ||
-            relativePath.StartsWith("..", StringComparison.Ordinal))
-        {
-            _logger?.LogWarning(
-                "Skipped deleting staging directory '{StagingDirectory}' because it is outside temp root '{TempRoot}'.",
-                fullDirectoryPath,
-                tempRoot);
-            return;
-        }
-
-        try
-        {
-            Directory.Delete(fullDirectoryPath, recursive: true);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            _logger?.LogWarning(
-                ex,
-                "Failed to delete temporary staging directory '{StagingDirectory}' during cleanup.",
-                fullDirectoryPath);
-        }
-    }
-
-    private void TryDeleteFile(string? filePath)
-    {
-        if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
-        {
-            return;
-        }
-
-        try
-        {
-            File.Delete(filePath);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            _logger?.LogWarning(
-                ex,
-                "Failed to delete partial output file '{FilePath}' during cleanup.",
-                filePath);
-        }
+            }
+        );
     }
 }

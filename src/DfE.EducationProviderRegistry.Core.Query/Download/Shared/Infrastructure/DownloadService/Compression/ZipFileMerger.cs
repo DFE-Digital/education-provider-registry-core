@@ -8,8 +8,17 @@ public sealed class ZipFileMerger : ZipOperationBase, IZipFileMerger
 {
     private const string ZipExtension = ".zip";
 
-    public ZipFileMerger(ILogger<ZipFileMerger>? logger = null)
-        : base(logger){
+    private readonly IBatchZipArchiveBuilder _batchZipArchiveBuilder;
+
+    public ZipFileMerger(
+        ILogger<ZipFileMerger> logger,
+        IBatchZipArchiveBuilder batchZipArchiveBuilder)
+        : base(logger)
+    {
+        ArgumentNullException.ThrowIfNull(logger);
+        ArgumentNullException.ThrowIfNull(batchZipArchiveBuilder);
+
+        _batchZipArchiveBuilder = batchZipArchiveBuilder;
     }
 
     public DatasetFile RenameFileArchive(DatasetFile source, string fileArchiveBaseName)
@@ -55,11 +64,11 @@ public sealed class ZipFileMerger : ZipOperationBase, IZipFileMerger
             await ExecuteStagedZipAsync(
                 tempSubfolderName,
                 fileArchiveBaseName,
-                (_, zipOutputPath) =>
-                    WriteMergedArchiveAsync(zipOutputPath, sourceFiles, cancellationToken),
+                (stagingDirectory, zipOutputPath) =>
+                    WriteMergedArchiveAsync(stagingDirectory, zipOutputPath, sourceFiles, cancellationToken),
                 onErrorAsync: () =>
                     DisposeSourceArchivesAsync(sourceFiles),
-                verifyOutputExists: false,
+                verifyOutputExists: true,
                 cancellationToken: cancellationToken);
 
         return merged
@@ -83,24 +92,17 @@ public sealed class ZipFileMerger : ZipOperationBase, IZipFileMerger
         return normalized;
     }
 
-    private static async Task WriteMergedArchiveAsync(
+    private async Task WriteMergedArchiveAsync(
+        string stagingDirectory,
         string mergedZipPath,
         IReadOnlyList<DatasetFile> sourceArchives,
         CancellationToken cancellationToken)
     {
+        ArgumentException.ThrowIfNullOrWhiteSpace(stagingDirectory);
         ArgumentException.ThrowIfNullOrWhiteSpace(mergedZipPath);
         ArgumentNullException.ThrowIfNull(sourceArchives);
 
-        await using FileStream outputStream = new(
-            mergedZipPath,
-            FileMode.CreateNew,
-            FileAccess.ReadWrite,
-            FileShare.None,
-            bufferSize: StreamBufferSize,
-            options: FileOptions.Asynchronous);
-
-        using ZipArchive destinationArchive =
-            new(outputStream, ZipArchiveMode.Create, leaveOpen: false);
+        List<(string EntryName, string SourceFilePath)> stagedEntries = [];
 
         foreach (DatasetFile? archiveFile in sourceArchives)
         {
@@ -123,16 +125,30 @@ public sealed class ZipFileMerger : ZipOperationBase, IZipFileMerger
                 {
                     cancellationToken.ThrowIfCancellationRequested();
 
-                    ZipArchiveEntry destEntry =
-                        destinationArchive.CreateEntry(
-                            entry.FullName, CompressionLevel.Optimal);
+                    string extractedFilePath = Path.Combine(
+                        stagingDirectory,
+                        $"{Guid.NewGuid():N}.bin");
 
                     await using Stream entryStream = entry.Open();
-                    await using Stream destEntryStream = destEntry.Open();
-                    await entryStream.CopyToAsync(destEntryStream, cancellationToken);
+                    await using FileStream extractedStream = new(
+                        extractedFilePath,
+                        FileMode.CreateNew,
+                        FileAccess.Write,
+                        FileShare.None,
+                        bufferSize: StreamBufferSize,
+                        useAsync: true);
+
+                    await entryStream.CopyToAsync(extractedStream, cancellationToken);
+                    stagedEntries.Add((entry.FullName, extractedFilePath));
                 }
             }
         }
+
+        await _batchZipArchiveBuilder.BuildZipAsync(
+            mergedZipPath,
+            stagedEntries,
+            StreamBufferSize,
+            cancellationToken);
     }
 
     private async Task DisposeSourceArchivesAsync(IReadOnlyList<DatasetFile> sourceArchives)
