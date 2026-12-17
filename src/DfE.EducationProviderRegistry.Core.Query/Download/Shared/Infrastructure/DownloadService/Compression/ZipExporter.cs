@@ -113,7 +113,7 @@ public sealed class ZipExporter<TEntity> : ZipOperationBase, IZipExporter<TEntit
             out ConfiguredSpecificationProfile? profile) || profile is null)
         {
             throw new InvalidOperationException(
-                $"Configured specification profile '{profileKey}' was not found in 'ExportProfiles'.");
+                $"Configured specification profile '{profileKey}' was not found in 'FileDownloadProfiles'.");
         }
 
         if (profile.SelectedColumns.Count == 0)

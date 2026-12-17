@@ -66,7 +66,7 @@ public static class CompositionRoot
             SearchRequestTermToSearchRequestMapper>();
 
         services.Configure<Dictionary<string, ConfiguredSpecificationProfile>>(
-            configuration.GetSection("ExportProfiles"));
+            configuration.GetSection("FileDownloadProfiles"));
 
         return services;
     }

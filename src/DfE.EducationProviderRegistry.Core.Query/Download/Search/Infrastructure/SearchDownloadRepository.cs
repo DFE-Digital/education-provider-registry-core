@@ -58,7 +58,7 @@ public sealed class SearchDownloadRepository : ISearchDownloadRepository
         _searchFilterExpressionsBuilder = searchFilterExpressionsBuilder;
         _downloadOptions = downloadOptions.Value;
 
-        ArgumentException.ThrowIfNullOrWhiteSpace(_downloadOptions.ExportProfileKey);
+        ArgumentException.ThrowIfNullOrWhiteSpace(_downloadOptions.FileDownloadProfileKey);
         ArgumentException.ThrowIfNullOrWhiteSpace(_downloadOptions.TempSubfolderName);
     }
 
@@ -98,7 +98,7 @@ public sealed class SearchDownloadRepository : ISearchDownloadRepository
         FileBatchItem<SearchAggregate>[] items =
         [
             new FileBatchItem<SearchAggregate>(
-                FileNameKey: _downloadOptions.ExportProfileKey,
+                FileNameKey: _downloadOptions.FileDownloadProfileKey,
                 CsvFileName: csvFileName,
                 SpecificationOverride: combinedSpecification)
         ];

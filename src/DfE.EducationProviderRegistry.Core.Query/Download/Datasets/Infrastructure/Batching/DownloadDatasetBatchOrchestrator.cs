@@ -37,7 +37,7 @@ public sealed class DownloadDatasetBatchOrchestrator : IDownloadDatasetBatchOrch
                 ConfiguredSpecificationProfile? profile) || profile is null)
             {
                 throw new InvalidOperationException(
-                    $"Configured specification profile '{fileNameKey}' was not found in 'ExportProfiles'.");
+                    $"Configured specification profile '{fileNameKey}' was not found in 'FileDownloadProfiles'.");
             }
 
             IDatasetBatchExporter? exporter =
