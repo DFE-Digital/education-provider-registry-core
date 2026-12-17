@@ -1,26 +1,32 @@
 ﻿using DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Application.Infrastructure;
 using DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Application.Models;
 using DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Infrastructure.Batching;
+using DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Infrastructure.Options;
 using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService.Compression;
+using Microsoft.Extensions.Options;
 
 namespace DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Infrastructure;
 
 public sealed class DatasetDownloadRepository : IDatasetDownloadRepository
 {
-    internal const string TempSubfolderName = "dfe-epr-datasets";
-
     private readonly IDownloadDatasetBatchOrchestrator _batchOrchestrator;
     private readonly IZipFileMerger _archiveMerger;
+    private readonly DatasetDownloadOptions _downloadOptions;
 
     public DatasetDownloadRepository(
         IDownloadDatasetBatchOrchestrator batchOrchestrator,
-        IZipFileMerger archiveMerger)
+        IZipFileMerger archiveMerger,
+        IOptions<DatasetDownloadOptions> downloadOptions)
     {
         ArgumentNullException.ThrowIfNull(batchOrchestrator);
         ArgumentNullException.ThrowIfNull(archiveMerger);
+        ArgumentNullException.ThrowIfNull(downloadOptions);
 
         _batchOrchestrator = batchOrchestrator;
         _archiveMerger = archiveMerger;
+        _downloadOptions = downloadOptions.Value;
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(_downloadOptions.TempSubfolderName);
     }
 
     public async Task<DatasetFile?> DownloadDatasetByNameAsync(
@@ -53,7 +59,7 @@ public sealed class DatasetDownloadRepository : IDatasetDownloadRepository
                 cancellationToken.ThrowIfCancellationRequested();
 
                 DatasetFile? archive = await batch.Key.ExportAsync(
-                    TempSubfolderName,
+                    _downloadOptions.TempSubfolderName,
                     archiveBaseName,
                     batch.Value,
                     cancellationToken);
@@ -78,7 +84,7 @@ public sealed class DatasetDownloadRepository : IDatasetDownloadRepository
             return await _archiveMerger
                 .MergeFilesAsync(
                     archiveBaseName,
-                    TempSubfolderName,
+                    _downloadOptions.TempSubfolderName,
                     generatedArchives,
                     cancellationToken);
         }

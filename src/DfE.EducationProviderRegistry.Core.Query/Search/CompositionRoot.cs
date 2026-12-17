@@ -5,8 +5,6 @@ using DfE.Core.Libraries.CrossCutting.Mapper;
 using DfE.Core.Libraries.QueryEngine;
 using DfE.Core.Libraries.QueryEngine.Predicate.Orchestration.Configured.Options;
 using DfE.Core.Libraries.QueryEngine.Predicate.Orchestration.Search;
-using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService.Cleanup;
-using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService.Compression;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Infrastructure;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Mappers;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Filter;
@@ -102,14 +100,6 @@ public static class CompositionRoot
 
         services
             .AddEfCoreQueryableSource<EducationProviderRegistryDbContext>();
-
-        // ---------------------------------------------------------
-        // Download & Compression
-        // ---------------------------------------------------------
-        services.TryAddSingleton<ITempFileCleanupHandler, TempFileCleanupHandler>();
-        services.TryAddSingleton<IBatchZipArchiveBuilder, BatchZipArchiveBuilder>();
-        services.TryAddScoped<IZipFileMerger, ZipFileMerger>();
-        services.TryAddScoped(typeof(IZipExporter<>), typeof(ZipExporter<>));
 
         // ---------------------------------------------------------
         // Mappers

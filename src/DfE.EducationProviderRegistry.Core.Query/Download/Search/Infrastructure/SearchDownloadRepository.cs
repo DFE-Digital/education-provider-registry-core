@@ -4,23 +4,22 @@ using DfE.Core.Libraries.CrossCutting.Mapper;
 using DfE.Core.Libraries.DesignPatterns.Specification;
 using DfE.Core.Libraries.QueryEngine.Predicate.Orchestration;
 using DfE.Core.Libraries.QueryEngine.Predicate.Orchestration.Search;
-using DfE.Core.Libraries.QueryEngine.Predicate.Specifications.Helpers;
 using DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Application.Models;
 using DfE.EducationProviderRegistry.Core.Query.Download.Search.Application.Infrastructure;
 using DfE.EducationProviderRegistry.Core.Query.Download.Search.Infrastructure.DataTransferObjects;
+using DfE.EducationProviderRegistry.Core.Query.Download.Search.Infrastructure.Options;
 using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService.Compression;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Filter;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.UseCases.Request;
 using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.Filtering;
+using DfE.EducationProviderRegistry.Core.Query.Shared.Specifications.Helpers;
 using DfE.EducationProviderRegistry.Data.DatabaseModels.Models;
+using Microsoft.Extensions.Options;
 
 namespace DfE.EducationProviderRegistry.Core.Query.Download.Search.Infrastructure;
 
 public sealed class SearchDownloadRepository : ISearchDownloadRepository
 {
-    private const string ExportProfileKey = "AllEstablishmentsDownload";
-    private const string TempSubfolderName = "dfe-epr-search-downloads";
-
     private readonly IZipExporter<SearchAggregate> _zipExportService;
     private readonly IMapper<
         IReadOnlyCollection<SearchTermRequest>,
@@ -31,6 +30,7 @@ public sealed class SearchDownloadRepository : ISearchDownloadRepository
         ReadOnlyCollection<FilterRequest>,
         ReadOnlyCollection<SearchFilterRequest>> _filterMapper;
     private readonly ISearchFilterExpressionsBuilder<SearchAggregate> _searchFilterExpressionsBuilder;
+    private readonly SearchDownloadOptions _downloadOptions;
 
     public SearchDownloadRepository(
         IZipExporter<SearchAggregate> zipExportService,
@@ -41,19 +41,25 @@ public sealed class SearchDownloadRepository : ISearchDownloadRepository
         IMapper<
             ReadOnlyCollection<FilterRequest>,
             ReadOnlyCollection<SearchFilterRequest>> filterMapper,
-        ISearchFilterExpressionsBuilder<SearchAggregate> searchFilterExpressionsBuilder)
+        ISearchFilterExpressionsBuilder<SearchAggregate> searchFilterExpressionsBuilder,
+        IOptions<SearchDownloadOptions> downloadOptions)
     {
         ArgumentNullException.ThrowIfNull(zipExportService);
         ArgumentNullException.ThrowIfNull(termMapper);
         ArgumentNullException.ThrowIfNull(searchTermOrchestrator);
         ArgumentNullException.ThrowIfNull(filterMapper);
         ArgumentNullException.ThrowIfNull(searchFilterExpressionsBuilder);
+        ArgumentNullException.ThrowIfNull(downloadOptions);
 
         _zipExportService = zipExportService;
         _termMapper = termMapper;
         _searchTermOrchestrator = searchTermOrchestrator;
         _filterMapper = filterMapper;
         _searchFilterExpressionsBuilder = searchFilterExpressionsBuilder;
+        _downloadOptions = downloadOptions.Value;
+
+        ArgumentException.ThrowIfNullOrWhiteSpace(_downloadOptions.ExportProfileKey);
+        ArgumentException.ThrowIfNullOrWhiteSpace(_downloadOptions.TempSubfolderName);
     }
 
     public async Task<DatasetFile?> DownloadSearchResultAsync(
@@ -92,14 +98,14 @@ public sealed class SearchDownloadRepository : ISearchDownloadRepository
         FileBatchItem<SearchAggregate>[] items =
         [
             new FileBatchItem<SearchAggregate>(
-                FileNameKey: ExportProfileKey,
+                FileNameKey: _downloadOptions.ExportProfileKey,
                 CsvFileName: csvFileName,
                 SpecificationOverride: combinedSpecification)
         ];
 
         return await _zipExportService
             .ExportFileBatchToZipAsync<SearchAggregateDto>(
-                TempSubfolderName,
+                _downloadOptions.TempSubfolderName,
                 archiveBaseName,
                 items,
                 cancellationToken);

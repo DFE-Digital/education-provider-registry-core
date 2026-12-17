@@ -5,18 +5,20 @@ using DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Application.Use
 using DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Application.UseCases.Response;
 using DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Infrastructure;
 using DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Infrastructure.Batching;
+using DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Infrastructure.Options;
 using DfE.EducationProviderRegistry.Core.Query.Download.Search.Application.Infrastructure;
 using DfE.EducationProviderRegistry.Core.Query.Download.Search.Application.UseCases;
 using DfE.EducationProviderRegistry.Core.Query.Download.Search.Application.UseCases.Request;
 using DfE.EducationProviderRegistry.Core.Query.Download.Search.Application.UseCases.Response;
 using DfE.EducationProviderRegistry.Core.Query.Download.Search.Infrastructure;
+using DfE.EducationProviderRegistry.Core.Query.Download.Search.Infrastructure.Options;
+using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService.Cleanup;
 using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService.Compression;
 using DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService.DataTransferObjects;
 using DfE.EducationProviderRegistry.Data.DatabaseModels.Models;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
-using EstablishmentDownloadDto =
-    DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService.DataTransferObjects.EstablishmentDownloadDto;
 
 namespace DfE.EducationProviderRegistry.Core.Query.Download;
 
@@ -26,10 +28,27 @@ namespace DfE.EducationProviderRegistry.Core.Query.Download;
 /// </summary>
 public static class CompositionRoot
 {
+    private const string FileDownloadsSectionName = "FileDownloads";
+
     public static IServiceCollection AddDownloadDatasetDependencies(
-        this IServiceCollection services)
+        this IServiceCollection services,
+        IConfiguration? configuration = null)
     {
         ArgumentNullException.ThrowIfNull(services);
+
+        if (configuration is not null)
+        {
+            services
+                .AddOptions<DatasetDownloadOptions>()
+                .Bind(configuration.GetSection($"{FileDownloadsSectionName}:Datasets"))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+        }
+
+        services.TryAddSingleton<ITempFileCleanupHandler, TempFileCleanupHandler>();
+        services.TryAddSingleton<IBatchZipArchiveBuilder, BatchZipArchiveBuilder>();
+        services.TryAddScoped(typeof(IZipExporter<>), typeof(ZipExporter<>));
+        services.TryAddScoped<IZipFileMerger, ZipFileMerger>();
 
         services.TryAddScoped<
             IUseCase<
@@ -43,19 +62,16 @@ public static class CompositionRoot
                 new DatasetBatchExporter<GroupDownloadAggregate, GroupDownloadDto>(
                     sp.GetRequiredService<IZipExporter<GroupDownloadAggregate>>(),
                     profile => profile.SelectedColumns.Any(col =>
-                        col.StartsWith("Group", StringComparison.OrdinalIgnoreCase)),
-                    "grp"));
+                        col.StartsWith("Group", StringComparison.OrdinalIgnoreCase)), "grp"));
 
             services.AddScoped<IDatasetBatchExporter>(sp =>
                 new DatasetBatchExporter<EstablishmentDownloadAggregate, EstablishmentDownloadDto>(
                     sp.GetRequiredService<IZipExporter<EstablishmentDownloadAggregate>>(),
                     profile => !profile.SelectedColumns.Any(col =>
-                        col.StartsWith("Group", StringComparison.OrdinalIgnoreCase)),
-                    "est"));
+                        col.StartsWith("Group", StringComparison.OrdinalIgnoreCase)), "est"));
         }
 
         services.TryAddScoped<IDownloadDatasetBatchOrchestrator, DownloadDatasetBatchOrchestrator>();
-        services.TryAddScoped<IZipFileMerger, ZipFileMerger>();
 
         services.TryAddScoped<
             IDatasetDownloadRepository,
@@ -65,9 +81,24 @@ public static class CompositionRoot
     }
 
     public static IServiceCollection AddSearchDownloadDependencies(
-        this IServiceCollection services)
+        this IServiceCollection services,
+        IConfiguration? configuration = null)
     {
         ArgumentNullException.ThrowIfNull(services);
+
+        if (configuration is not null)
+        {
+            services
+                .AddOptions<SearchDownloadOptions>()
+                .Bind(configuration.GetSection($"{FileDownloadsSectionName}:Search"))
+                .ValidateDataAnnotations()
+                .ValidateOnStart();
+        }
+
+        services.TryAddSingleton<ITempFileCleanupHandler, TempFileCleanupHandler>();
+        services.TryAddSingleton<IBatchZipArchiveBuilder, BatchZipArchiveBuilder>();
+        services.TryAddScoped(typeof(IZipExporter<>), typeof(ZipExporter<>));
+        services.TryAddScoped<IZipFileMerger, ZipFileMerger>();
 
         services.TryAddScoped<
             IUseCase<
