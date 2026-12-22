@@ -1,5 +1,4 @@
-﻿using DfE.EducationProviderRegistry.Core.Query.Download.Search.Application.UseCases.Request;
-using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Filter;
+﻿using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Filter;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Sort;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.UseCases.Request;
 using DfE.EducationProviderRegistry.Core.Query.UnitTests.Search.Application.UseCases.TestDoubles;
@@ -14,11 +13,12 @@ public sealed class SearchRequestTests
         // arrange
         IReadOnlyCollection<SearchTermRequest> searchTerms = [SearchTermTestDouble.Stub()];
 
-        Func<SearchDownloadRequest> construct = () =>
+        Func<SearchRequest> construct = () =>
             new SearchRequest(searchTerms, null!);
 
         // act / assert
-        Assert.Throws<ArgumentNullException>(construct);
+        ArgumentNullException exception = Assert.Throws<ArgumentNullException>(construct);
+        Assert.Equal("sortOrder", exception.ParamName);
     }
 
     [Fact]
@@ -28,14 +28,32 @@ public sealed class SearchRequestTests
         IReadOnlyCollection<SearchTermRequest> searchTerms = [SearchTermTestDouble.Stub()];
         SortOrder sortOrder = SortOrderTestDouble.Stub();
 
-        Func<SearchDownloadRequest> construct = () =>
+        Func<SearchRequest> construct = () =>
             new SearchRequest(
-                searchTerms,
-                null!,
-                sortOrder);
+                searchTerms: searchTerms,
+                filterRequests: null!,
+                sortOrder: sortOrder);
 
         // act / assert
-        Assert.Throws<ArgumentNullException>(construct);
+        ArgumentNullException exception = Assert.Throws<ArgumentNullException>(construct);
+        Assert.Equal("filterRequests", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_WithNullSearchTerms_DefaultsToEmptyCollection()
+    {
+        // arrange
+        SortOrder sortOrder = SortOrderTestDouble.Stub();
+
+        // act
+        SearchRequest request = new(
+            searchTerms: null!,
+            sortOrder: sortOrder);
+
+        // assert
+        Assert.NotNull(request.SearchTerms);
+        Assert.Empty(request.SearchTerms);
+        Assert.Same(sortOrder, request.SortOrder);
     }
 
     [Fact]
@@ -47,30 +65,25 @@ public sealed class SearchRequestTests
         SortOrder sortOrder = SortOrderTestDouble.Stub();
 
         // act
-        SearchDownloadRequest request = new(
+        SearchRequest request = new(
             searchTerms: searchTerms,
             filterRequests: filterRequests,
             sortOrder: sortOrder);
 
         // assert
-        Assert.NotNull(request.SearchTerms);
+        Assert.Same(searchTerms, request.SearchTerms);
+        Assert.Same(sortOrder, request.SortOrder);
         Assert.NotNull(request.FilterRequests);
-        Assert.NotNull(request.SortOrder);
-
-        Assert.Equal(searchTerms.Count, request.SearchTerms.Count);
 
         FilterRequest expected = filterRequests[0];
-
-        FilterRequest? actual =
-            request.FilterRequests!
-                .FirstOrDefault(fr => fr.FilterName == expected.FilterName);
+        FilterRequest? actual = request.FilterRequests!
+            .FirstOrDefault(fr => fr.FilterName == expected.FilterName);
 
         Assert.NotNull(actual);
         Assert.Equal(expected.FilterValues.Count, actual!.FilterValues.Count);
-
         Assert.True(actual.FilterValues.CollectionsMatch(
             expected.FilterValues,
-            (expected, actual) => Equals(expected, actual)));
+            (expectedValue, actualValue) => Equals(expectedValue, actualValue)));
     }
 
     [Fact]
@@ -81,52 +94,52 @@ public sealed class SearchRequestTests
         SortOrder sortOrder = SortOrderTestDouble.Stub();
 
         // act
-        SearchDownloadRequest request = new(
+        SearchRequest request = new(
             searchTerms: searchTerms,
             sortOrder: sortOrder);
 
         // assert
-        Assert.NotNull(request.SearchTerms);
-        Assert.NotNull(request.SortOrder);
+        Assert.Same(searchTerms, request.SearchTerms);
+        Assert.Same(sortOrder, request.SortOrder);
         Assert.Null(request.FilterRequests);
     }
 
     [Fact]
-    public void Constructor_WithSetOffsetValue_AssignsCorrectPropertyValue()
+    public void Constructor_WithSetOffsetAndPageSize_AssignsPropertyValues()
     {
         // arrange
         IReadOnlyCollection<SearchTermRequest> searchTerms = SearchTermTestDouble.StubSingle();
         SortOrder sortOrder = SortOrderTestDouble.Stub();
         const int offset = 10;
+        const int pageSize = 25;
 
         // act
-        SearchDownloadRequest request = new(
+        SearchRequest request = new(
             searchTerms: searchTerms,
             sortOrder: sortOrder,
-            offset: offset);
+            offset: offset,
+            pageSize: pageSize);
 
         // assert
-        Assert.NotNull(request.SearchTerms);
-        Assert.NotNull(request.SortOrder);
         Assert.Equal(offset, request.Offset);
+        Assert.Equal(pageSize, request.PageSize);
     }
 
     [Fact]
-    public void Constructor_WithDefaultOffsetValue_AssignsDefaultPropertyValue()
+    public void Constructor_WithDefaultPaginationValues_AssignsDefaults()
     {
         // arrange
         IReadOnlyCollection<SearchTermRequest> searchTerms = SearchTermTestDouble.StubSingle();
         SortOrder sortOrder = SortOrderTestDouble.Stub();
 
         // act
-        SearchDownloadRequest request = new(
+        SearchRequest request = new(
             searchTerms: searchTerms,
             sortOrder: sortOrder);
 
         // assert
-        Assert.NotNull(request.SearchTerms);
-        Assert.NotNull(request.SortOrder);
         Assert.Equal(0, request.Offset);
+        Assert.Equal(10, request.PageSize);
     }
 
     [Fact]
@@ -134,11 +147,10 @@ public sealed class SearchRequestTests
     {
         // arrange
         IReadOnlyCollection<SearchTermRequest> searchTerms = SearchTermTestDouble.StubMultiple();
-
         SortOrder sortOrder = SortOrderTestDouble.Stub();
 
         // act
-        SearchDownloadRequest request = new(
+        SearchRequest request = new(
             searchTerms: searchTerms,
             sortOrder: sortOrder);
 

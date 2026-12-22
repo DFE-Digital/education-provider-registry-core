@@ -13,6 +13,33 @@ namespace DfE.EducationProviderRegistry.Core.Query.UnitTests.Download;
 
 public sealed class DownloadCompositionRootTests
 {
+    private static ServiceCollection CreateTestServices()
+    {
+        ServiceCollection services = new();
+
+        IConfigurationRoot configuration = new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["eprweb_eprdat_dotnet_db_connection"] = "Host=localhost;Database=test;"
+            })
+            .Build();
+
+        services.AddSingleton<IConfiguration>(configuration);
+        services.AddLogging();
+
+        services.AddDbContext<EducationProviderRegistryDbContext>(options =>
+            options.UseInMemoryDatabase($"TestDb_{Guid.NewGuid():N}"));
+
+        return services;
+    }
+
+    private static ServiceProvider BuildValidatedProvider(ServiceCollection services) =>
+        services.BuildServiceProvider(new ServiceProviderOptions
+        {
+            ValidateScopes = true,
+            ValidateOnBuild = true
+        });
+
     [Fact]
     public void AddDownloadDatasetDependencies_NullServices_ThrowsArgumentNullException()
     {
@@ -29,80 +56,41 @@ public sealed class DownloadCompositionRootTests
     }
 
     [Fact]
-    public void AddDownloadDatasetDependencies_RegistersDownloadDatasetsUseCase()
+    public async Task AddDownloadDatasetDependencies_RegistersDownloadDatasetsUseCase()
     {
         // arrange
-        ServiceCollection services = new();
-
-        // 1. Register required configuration for PostgresCsvExporter
-        IConfigurationRoot configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["eprweb_eprdat_dotnet_db_connection"] = "Host=localhost;Database=test;"
-            })
-            .Build();
-
-        services.AddSingleton<IConfiguration>(configuration);
-        services.AddLogging();
-
-        // 2. Register the missing DbContext required by StubQueryEngine or EF components
-        // If you use EF Core, you can register a dummy options or a mock/in-memory context:
-        services.AddDbContext<EducationProviderRegistryDbContext>(options =>
-            options.UseInMemoryDatabase("TestDb"));
-        // Alternatively, if EducationProviderRegistryDbContext can be mocked:
-        // services.AddTransient(_ => Mock.Of<EducationProviderRegistryDbContext>());
-
-        // 3. Call your composition root extension method
+        ServiceCollection services = CreateTestServices();
         services.AddDownloadDatasetDependencies();
 
-        ServiceProvider serviceProvider = services.BuildServiceProvider();
+        await using ServiceProvider serviceProvider = BuildValidatedProvider(services);
+        using IServiceScope scope = serviceProvider.CreateScope();
 
         // act
         IUseCase<DownloadDatasetsRequest, UseCaseResponse<DownloadDatasetsResponse>>? useCase =
-            serviceProvider.GetService<IUseCase<DownloadDatasetsRequest, UseCaseResponse<DownloadDatasetsResponse>>>();
+            scope.ServiceProvider.GetService<
+                IUseCase<DownloadDatasetsRequest, UseCaseResponse<DownloadDatasetsResponse>>>();
 
         // assert
         Assert.NotNull(useCase);
     }
 
     [Fact]
-    public void AddDownloadDatasetDependencies_RegistersDatasetDownloadRepository()
+    public async Task AddDownloadDatasetDependencies_RegistersDatasetDownloadRepository()
     {
         // arrange
-        // arrange
-        ServiceCollection services = new();
-
-        // 1. Register required configuration for PostgresCsvExporter
-        IConfigurationRoot configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?>
-            {
-                ["eprweb_eprdat_dotnet_db_connection"] = "Host=localhost;Database=test;"
-            })
-            .Build();
-
-        services.AddSingleton<IConfiguration>(configuration);
-        services.AddLogging();
-
-        // 2. Register the missing DbContext required by StubQueryEngine or EF components
-        // If you use EF Core, you can register a dummy options or a mock/in-memory context:
-        services.AddDbContext<EducationProviderRegistryDbContext>(options =>
-            options.UseInMemoryDatabase("TestDb"));
-        // Alternatively, if EducationProviderRegistryDbContext can be mocked:
-        // services.AddTransient(_ => Mock.Of<EducationProviderRegistryDbContext>());
-
-
-        // act
+        ServiceCollection services = CreateTestServices();
         CompositionRoot.AddDownloadDatasetDependencies(services);
 
-        // assert
-        ServiceProvider provider = services.BuildServiceProvider();
+        await using ServiceProvider provider = BuildValidatedProvider(services);
+        using IServiceScope scope = provider.CreateScope();
 
+        // act
         IDatasetDownloadRepository resolved =
-            provider.GetRequiredService<IDatasetDownloadRepository>();
+            scope.ServiceProvider.GetRequiredService<IDatasetDownloadRepository>();
 
+        // assert
         Assert.IsType<DatasetDownloadRepository>(resolved);
     }
-
 
     [Fact]
     public void AddDownloadDatasetDependencies_RegistersDependenciesWithScopedLifetime()
@@ -138,25 +126,15 @@ public sealed class DownloadCompositionRootTests
 
         // act
         CompositionRoot.AddDownloadDatasetDependencies(services);
-        CompositionRoot.AddDownloadDatasetDependencies(services); // second call should not duplicate
+        CompositionRoot.AddDownloadDatasetDependencies(services);
 
         // assert
-        int useCaseCount = 0;
-        int repositoryCount = 0;
+        int useCaseCount = services.Count(descriptor =>
+            descriptor.ServiceType ==
+            typeof(IUseCase<DownloadDatasetsRequest, UseCaseResponse<DownloadDatasetsResponse>>));
 
-        foreach (ServiceDescriptor descriptor in services)
-        {
-            if (descriptor.ServiceType ==
-                typeof(IUseCase<DownloadDatasetsRequest, UseCaseResponse<DownloadDatasetsResponse>>))
-            {
-                useCaseCount++;
-            }
-
-            if (descriptor.ServiceType == typeof(IDatasetDownloadRepository))
-            {
-                repositoryCount++;
-            }
-        }
+        int repositoryCount = services.Count(descriptor =>
+            descriptor.ServiceType == typeof(IDatasetDownloadRepository));
 
         Assert.Equal(1, useCaseCount);
         Assert.Equal(1, repositoryCount);

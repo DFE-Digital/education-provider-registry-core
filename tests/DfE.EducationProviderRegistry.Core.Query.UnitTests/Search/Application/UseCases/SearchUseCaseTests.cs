@@ -40,7 +40,7 @@ public sealed class SearchUseCaseTests
         Mock<ISearchServiceAdapter<SearchAggregateResults, SearchFacets>> adapter =
             adapterDouble.CapturingAndReturning(_results);
 
-        SearchDownloadRequest request =
+        SearchRequest request =
             new(
                 [new SearchTermRequest(Key: "searchKey", Value: "searchkeyword")],
                 new[] { FilterRequestTestDouble.Fake() },
@@ -77,7 +77,7 @@ public sealed class SearchUseCaseTests
         Mock<ISearchServiceAdapter<SearchAggregateResults, SearchFacets>> adapter =
             adapterDouble.Returning(_results);
 
-        SearchDownloadRequest request =
+        SearchRequest request =
             new([new SearchTermRequest(Key: "searchKey", Value: "searchkeyword")],
             SortOrderTestDouble.Stub());
 
@@ -148,7 +148,7 @@ public sealed class SearchUseCaseTests
         Mock<ISearchServiceAdapter<SearchAggregateResults, SearchFacets>> adapter =
             adapterDouble.Throwing(new ApplicationException());
 
-        SearchDownloadRequest request =
+        SearchRequest request =
             new(
                 [new SearchTermRequest(Key: "searchKey", Value: "searchkeyword")],
                 SortOrderTestDouble.Stub());
@@ -178,7 +178,7 @@ public sealed class SearchUseCaseTests
         Mock<ISearchServiceAdapter<SearchAggregateResults, SearchFacets>> adapter =
             adapterDouble.Returning(empty);
 
-        SearchDownloadRequest request =
+        SearchRequest request =
             new(
                 [new SearchTermRequest(Key: "searchKey", Value: "searchkeyword")],
                 SortOrderTestDouble.Stub());
@@ -206,7 +206,7 @@ public sealed class SearchUseCaseTests
         Mock<ISearchServiceAdapter<SearchAggregateResults, SearchFacets>> adapter =
             adapterDouble.Throwing(new SearchException("boom"));
 
-        SearchDownloadRequest request =
+        SearchRequest request =
             new(
                 [new SearchTermRequest(Key: "searchKey", Value: "searchkeyword")],
                 SortOrderTestDouble.Stub());
@@ -233,7 +233,7 @@ public sealed class SearchUseCaseTests
         Mock<ISearchServiceAdapter<SearchAggregateResults, SearchFacets>> adapter =
             adapterDouble.Throwing(new OperationCanceledException());
 
-        SearchDownloadRequest request =
+        SearchRequest request =
             new(
                 [new SearchTermRequest(Key: "searchKey", Value: "searchkeyword")],
                 SortOrderTestDouble.Stub());
@@ -268,7 +268,7 @@ public sealed class SearchUseCaseTests
         Mock<ISearchServiceAdapter<SearchAggregateResults, SearchFacets>> adapter =
             adapterDouble.Throwing(exception);
 
-        SearchDownloadRequest request =
+        SearchRequest request =
             new(
                 [new SearchTermRequest(Key: "searchKey", Value: "searchkeyword")],
                 SortOrderTestDouble.Stub());
@@ -314,7 +314,7 @@ public sealed class SearchUseCaseTests
         Mock<ISearchServiceAdapter<SearchAggregateResults, SearchFacets>> adapter =
             adapterDouble.Throwing(exception);
 
-        SearchDownloadRequest request =
+        SearchRequest request =
             new(
                 [new SearchTermRequest(Key: "searchKey", Value: "searchkeyword")],
                 SortOrderTestDouble.Stub());

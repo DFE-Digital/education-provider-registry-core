@@ -1,218 +1,287 @@
 ﻿using DfE.Core.Libraries.CleanArchitecture.Application;
-using DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Application.Infrastructure;
 using DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Application.Models;
-using DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Application.UseCases.Request;
-using DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Application.UseCases.Response;
+using DfE.EducationProviderRegistry.Core.Query.Download.Search.Application.Infrastructure;
 using DfE.EducationProviderRegistry.Core.Query.Download.Search.Application.UseCases;
+using DfE.EducationProviderRegistry.Core.Query.Download.Search.Application.UseCases.Request;
+using DfE.EducationProviderRegistry.Core.Query.Download.Search.Application.UseCases.Response;
+using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Filter;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Search;
-using DfE.EducationProviderRegistry.Core.Query.UnitTests.Download.Datasets.Application.UseCases.TestDoubles;
+using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Sort;
+using DfE.EducationProviderRegistry.Core.Query.Search.Application.UseCases.Request;
 using Microsoft.Extensions.Logging;
 using Moq;
 
 namespace DfE.EducationProviderRegistry.Core.Query.UnitTests.Download.Datasets.Application.UseCases;
 
-public sealed class DownloadDatasetsUseCaseTests
+public sealed class SearchDownloadResultUseCaseTests
 {
+    private static SearchCriteria CreateSearchCriteria() =>
+        new()
+        {
+            SearchFields = ["Name", "ProviderId"],
+            Facets = ["ProviderTypeName"],
+            Filters = []
+        };
+
+    private static SearchDownloadRequest CreateRequest(
+        IList<FilterRequest>? filterRequests = null) =>
+        new(
+            searchTerms: [new SearchTermRequest("key", "value")],
+            filterRequests: filterRequests ?? [],
+            sortOrder: new SortOrder("Name", "Asc", ["Name"]));
+
     [Fact]
-    public async Task HandleRequest_ValidRequest_InvokesRepositoryCorrectly()
+    public void Constructor_NullRepository_ThrowsArgumentNullException()
+    {
+        SearchCriteria criteria = CreateSearchCriteria();
+        Mock<ILogger<SearchDownloadResultUseCase>> logger =
+            MockTestDouble.Default<ILogger<SearchDownloadResultUseCase>>(MockBehavior.Loose);
+
+        ArgumentNullException exception = Assert.Throws<ArgumentNullException>(() =>
+            new SearchDownloadResultUseCase(null!, criteria, logger.Object));
+
+        Assert.Equal("searchDownloadRepository", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_NullSearchCriteria_ThrowsArgumentNullException()
+    {
+        Mock<ISearchDownloadRepository> repository = new();
+        Mock<ILogger<SearchDownloadResultUseCase>> logger =
+            MockTestDouble.Default<ILogger<SearchDownloadResultUseCase>>(MockBehavior.Loose);
+
+        ArgumentNullException exception = Assert.Throws<ArgumentNullException>(() =>
+            new SearchDownloadResultUseCase(repository.Object, null!, logger.Object));
+
+        Assert.Equal("searchCriteria", exception.ParamName);
+    }
+
+    [Fact]
+    public void Constructor_NullLogger_ThrowsArgumentNullException()
+    {
+        Mock<ISearchDownloadRepository> repository = new();
+        SearchCriteria criteria = CreateSearchCriteria();
+
+        ArgumentNullException exception = Assert.Throws<ArgumentNullException>(() =>
+            new SearchDownloadResultUseCase(repository.Object, criteria, null!));
+
+        Assert.Equal("logger", exception.ParamName);
+    }
+
+    [Fact]
+    public async Task HandleRequestAsync_ValidRequest_InvokesRepositoryAndReturnsSuccess()
     {
         // arrange
-        const string datasetName = "EducationalEstablishments";
-        string[] fileNameKeys = ["establishment-csv", "contacts-csv"];
-
         using MemoryStream expectedStream = new([1, 2, 3]);
-        DatasetFile expected = new("dataset.csv", "text/csv", "csv", 3, expectedStream);
+        DatasetFile expected = new("search-results.csv", "text/csv", "csv", 3, expectedStream);
 
-        DatasetDownloadRepositoryTestDouble.Capture capture = new();
+        SearchCriteria criteria = CreateSearchCriteria();
+        SearchDownloadRequest request = CreateRequest();
 
-        Mock<IDatasetDownloadRepository> repository =
-            DatasetDownloadRepositoryTestDouble.ForCapturing(expected, capture);
+        SearchDownloadRepositoryRequest? capturedRequest = null;
+        Mock<ISearchDownloadRepository> repository = new();
+        repository
+            .Setup(repo => repo.DownloadSearchResultAsync(
+                It.IsAny<SearchDownloadRepositoryRequest>(),
+                It.IsAny<CancellationToken>()))
+            .Callback<SearchDownloadRepositoryRequest, CancellationToken>((req, _) => capturedRequest = req)
+            .ReturnsAsync(expected);
 
         Mock<ILogger<SearchDownloadResultUseCase>> logger =
             MockTestDouble.Default<ILogger<SearchDownloadResultUseCase>>(MockBehavior.Loose);
 
-        SearchDownloadResultUseCase sut = new(repository.Object, logger.Object);
-        DownloadDatasetsRequest request = new(datasetName, fileNameKeys);
+        SearchDownloadResultUseCase sut = new(repository.Object, criteria, logger.Object);
 
         // act
-        UseCaseResponse<DownloadDatasetsResponse> response =
+        UseCaseResponse<SearchDownloadResponse> response =
             await sut.HandleRequestAsync(request, TestContext.Current.CancellationToken);
 
         // verify
-        Assert.Equal(datasetName, capture.DatasetName);
-        Assert.Equal(fileNameKeys, capture.FileNameKeys);
+        Assert.NotNull(capturedRequest);
+        Assert.Equal(request.SearchTerms, capturedRequest!.SearchTerms);
+        Assert.Equal(criteria.SearchFields, capturedRequest.SearchFields);
+        Assert.Equal(criteria.Facets, capturedRequest.Facets);
 
-        repository.Verify(datasetDownloadRepository =>
-            datasetDownloadRepository.DownloadDatasetByNameAsync(
-                datasetName,
-                fileNameKeys,
+        repository.Verify(repo =>
+            repo.DownloadSearchResultAsync(
+                It.IsAny<SearchDownloadRepositoryRequest>(),
                 It.IsAny<CancellationToken>()),
             Times.Once);
 
         logger.VerifyNoErrors();
 
         // assert
-        Assert.NotNull(response.Model);
-        Assert.NotNull(response.Model.DownloadedDataset);
-        // Assert properties individually to avoid Stream reference-equality issues.
-        Assert.Equal(expected.Filename, response.Model.DownloadedDataset.Filename);
-        Assert.Equal(expected.DataType, response.Model.DownloadedDataset.DataType);
-        Assert.Equal(expected.DataFormat, response.Model.DownloadedDataset.DataFormat);
-        Assert.Equal(expected.FileSize, response.Model.DownloadedDataset.FileSize);
-        Assert.NotNull(response.Model.DownloadedDataset.FileStream);
         Assert.True(response.SuccessfulRequest);
+        Assert.NotNull(response.Model.DownloadedFile);
+        Assert.Equal(expected.Filename, response.Model.DownloadedFile.Filename);
+        Assert.Equal(expected.DataType, response.Model.DownloadedFile.DataType);
+        Assert.Equal(expected.DataFormat, response.Model.DownloadedFile.DataFormat);
+        Assert.Equal(expected.FileSize, response.Model.DownloadedFile.FileSize);
+        Assert.NotNull(response.Model.DownloadedFile.FileStream);
     }
 
     [Fact]
-    public async Task HandleRequest_NullRequest_ThrowsAndReturnsFailure()
+    public async Task HandleRequestAsync_NullRequest_ReturnsUnexpectedErrorFailure()
     {
         // arrange
-        Mock<IDatasetDownloadRepository> repository =
-            DatasetDownloadRepositoryTestDouble.For(null);
-
+        SearchCriteria criteria = CreateSearchCriteria();
+        Mock<ISearchDownloadRepository> repository = new();
         Mock<ILogger<SearchDownloadResultUseCase>> logger =
             MockTestDouble.Default<ILogger<SearchDownloadResultUseCase>>(MockBehavior.Loose);
 
-        SearchDownloadResultUseCase sut = new(repository.Object, logger.Object);
+        SearchDownloadResultUseCase sut = new(repository.Object, criteria, logger.Object);
 
         // act
-        UseCaseResponse<DownloadDatasetsResponse> response =
+        UseCaseResponse<SearchDownloadResponse> response =
             await sut.HandleRequestAsync(null!, TestContext.Current.CancellationToken);
 
         // verify
-        repository.Verify(datasetDownloadRepository =>
-            datasetDownloadRepository.DownloadDatasetByNameAsync(
-                It.IsAny<string>(),
-                It.IsAny<string[]>(),
+        repository.Verify(repo =>
+            repo.DownloadSearchResultAsync(
+                It.IsAny<SearchDownloadRepositoryRequest>(),
                 It.IsAny<CancellationToken>()),
             Times.Never);
 
-        logger.VerifyErrorContains("unexpected error");
-        logger.VerifyErrorContains("An unexpected error occurred while processing the download request.");
+        logger.VerifyErrorContains("SearchDownloadResultUseCase unexpected error");
+        logger.VerifyErrorContains("An unexpected error occurred while processing the search download request.");
 
         // assert
-        Assert.Null(response.Model.DownloadedDataset);
         Assert.False(response.SuccessfulRequest);
+        Assert.Null(response.Model.DownloadedFile);
         Assert.Equal(
-            "An unexpected error occurred while processing the download request.",
+            "An unexpected error occurred while processing the search download request.",
             response.ErrorMessage);
     }
 
     [Fact]
-    public async Task HandleRequest_RepositoryThrowsOperationCanceledException_ReturnsCancelledError()
+    public async Task HandleRequestAsync_RepositoryThrowsOperationCanceledException_ReturnsCancelledFailure()
     {
         // arrange
-        Mock<IDatasetDownloadRepository> repository =
-            DatasetDownloadRepositoryTestDouble.Throwing(new OperationCanceledException());
+        SearchCriteria criteria = CreateSearchCriteria();
+        SearchDownloadRequest request = CreateRequest();
+
+        Mock<ISearchDownloadRepository> repository = new();
+        repository
+            .Setup(repo => repo.DownloadSearchResultAsync(
+                It.IsAny<SearchDownloadRepositoryRequest>(),
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new OperationCanceledException());
 
         Mock<ILogger<SearchDownloadResultUseCase>> logger =
             MockTestDouble.Default<ILogger<SearchDownloadResultUseCase>>(MockBehavior.Loose);
 
-        SearchDownloadResultUseCase sut =
-            new(repository.Object, logger.Object);
-
-        DownloadDatasetsRequest request = new("EducationalEstablishments", ["establishment-csv"]);
+        SearchDownloadResultUseCase sut = new(repository.Object, criteria, logger.Object);
 
         // act
-        UseCaseResponse<DownloadDatasetsResponse> response =
+        UseCaseResponse<SearchDownloadResponse> response =
             await sut.HandleRequestAsync(request, TestContext.Current.CancellationToken);
 
         // verify
-        logger.VerifyWarningContains("DownloadDatasetsUseCase execution cancelled");
-        logger.VerifyWarningContains("The download request was cancelled by the caller.");
+        logger.VerifyWarningContains("SearchDownloadResultUseCase execution cancelled");
+        logger.VerifyWarningContains("The search download request was cancelled by the caller.");
 
         // assert
-        Assert.Null(response.Model.DownloadedDataset);
         Assert.False(response.SuccessfulRequest);
-        Assert.Equal("The download request was cancelled by the caller.", response.ErrorMessage);
+        Assert.Null(response.Model.DownloadedFile);
+        Assert.Equal("The search download request was cancelled by the caller.", response.ErrorMessage);
     }
 
     [Fact]
-    public async Task HandleRequest_RepositoryThrowsSearchException_ReturnsUnexpectedError()
+    public async Task HandleRequestAsync_RepositoryThrowsDownloadException_ReturnsDomainErrorFailure()
     {
         // arrange
-        Mock<IDatasetDownloadRepository> repository =
-            DatasetDownloadRepositoryTestDouble.Throwing(new SearchException("boom"));
+        SearchCriteria criteria = CreateSearchCriteria();
+        SearchDownloadRequest request = CreateRequest();
+
+        Mock<ISearchDownloadRepository> repository = new();
+        repository
+            .Setup(repo => repo.DownloadSearchResultAsync(
+                It.IsAny<SearchDownloadRepositoryRequest>(),
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new DownloadException("boom"));
 
         Mock<ILogger<SearchDownloadResultUseCase>> logger =
             MockTestDouble.Default<ILogger<SearchDownloadResultUseCase>>(MockBehavior.Loose);
 
-        SearchDownloadResultUseCase sut =
-            new(repository.Object, logger.Object);
-
-        DownloadDatasetsRequest request = new("EducationalEstablishments", ["establishment-csv"]);
+        SearchDownloadResultUseCase sut = new(repository.Object, criteria, logger.Object);
 
         // act
-        UseCaseResponse<DownloadDatasetsResponse> response =
+        UseCaseResponse<SearchDownloadResponse> response =
             await sut.HandleRequestAsync(request, TestContext.Current.CancellationToken);
 
         // verify
-        logger.VerifyErrorContains("DownloadDatasetsUseCase unexpected error");
-        logger.VerifyErrorContains("An unexpected error occurred while processing the download request.");
+        logger.VerifyErrorContains("SearchDownloadResultUseCase domain-specific error");
+        logger.VerifyErrorContains("A domain-specific error occurred during download.");
 
         // assert
-        Assert.Null(response.Model.DownloadedDataset);
         Assert.False(response.SuccessfulRequest);
+        Assert.Null(response.Model.DownloadedFile);
+        Assert.Equal("A domain-specific error occurred during download.", response.ErrorMessage);
+    }
+
+    [Fact]
+    public async Task HandleRequestAsync_RepositoryThrowsUnexpectedException_ReturnsUnexpectedErrorFailure()
+    {
+        // arrange
+        SearchCriteria criteria = CreateSearchCriteria();
+        SearchDownloadRequest request = CreateRequest();
+
+        Mock<ISearchDownloadRepository> repository = new();
+        repository
+            .Setup(repo => repo.DownloadSearchResultAsync(
+                It.IsAny<SearchDownloadRepositoryRequest>(),
+                It.IsAny<CancellationToken>()))
+            .ThrowsAsync(new ApplicationException("boom"));
+
+        Mock<ILogger<SearchDownloadResultUseCase>> logger =
+            MockTestDouble.Default<ILogger<SearchDownloadResultUseCase>>(MockBehavior.Loose);
+
+        SearchDownloadResultUseCase sut = new(repository.Object, criteria, logger.Object);
+
+        // act
+        UseCaseResponse<SearchDownloadResponse> response =
+            await sut.HandleRequestAsync(request, TestContext.Current.CancellationToken);
+
+        // verify
+        logger.VerifyErrorContains("SearchDownloadResultUseCase unexpected error");
+        logger.VerifyErrorContains("An unexpected error occurred while processing the search download request.");
+
+        // assert
+        Assert.False(response.SuccessfulRequest);
+        Assert.Null(response.Model.DownloadedFile);
         Assert.Equal(
-            "An unexpected error occurred while processing the download request.",
+            "An unexpected error occurred while processing the search download request.",
             response.ErrorMessage);
     }
 
     [Fact]
-    public async Task HandleRequest_RepositoryThrowsUnexpectedException_ReturnsUnexpectedError()
+    public async Task HandleRequestAsync_NoDatasetFound_ReturnsSuccessWithNullDownloadedFile()
     {
         // arrange
-        Mock<IDatasetDownloadRepository> repository =
-            DatasetDownloadRepositoryTestDouble.Throwing(new ApplicationException("boom"));
+        SearchCriteria criteria = CreateSearchCriteria();
+        SearchDownloadRequest request = CreateRequest();
+
+        Mock<ISearchDownloadRepository> repository = new();
+        repository
+            .Setup(repo => repo.DownloadSearchResultAsync(
+                It.IsAny<SearchDownloadRepositoryRequest>(),
+                It.IsAny<CancellationToken>()))
+            .ReturnsAsync((DatasetFile?)null);
 
         Mock<ILogger<SearchDownloadResultUseCase>> logger =
             MockTestDouble.Default<ILogger<SearchDownloadResultUseCase>>(MockBehavior.Loose);
 
-        SearchDownloadResultUseCase sut =
-            new(repository.Object, logger.Object);
-
-        DownloadDatasetsRequest request = new("EducationalEstablishments", ["establishment-csv"]);
+        SearchDownloadResultUseCase sut = new(repository.Object, criteria, logger.Object);
 
         // act
-        UseCaseResponse<DownloadDatasetsResponse> response =
-            await sut.HandleRequestAsync(request, TestContext.Current.CancellationToken);
-
-        // verify
-        logger.VerifyErrorContains("unexpected error");
-        logger.VerifyErrorContains("An unexpected error occurred while processing the download request.");
-
-        // assert
-        Assert.Null(response.Model.DownloadedDataset);
-        Assert.False(response.SuccessfulRequest);
-        Assert.Equal(
-            "An unexpected error occurred while processing the download request.",
-            response.ErrorMessage);
-    }
-
-    [Fact]
-    public async Task HandleRequest_NoDatasetFound_ReturnsSuccessWithNullModel()
-    {
-        // arrange
-        Mock<IDatasetDownloadRepository> repository =
-            DatasetDownloadRepositoryTestDouble.For(null);
-
-        Mock<ILogger<SearchDownloadResultUseCase>> logger =
-            MockTestDouble.Default<ILogger<SearchDownloadResultUseCase>>(MockBehavior.Loose);
-
-        SearchDownloadResultUseCase sut =
-            new(repository.Object, logger.Object);
-
-        DownloadDatasetsRequest request = new("MissingDataset", ["missing-csv"]);
-
-        // act
-        UseCaseResponse<DownloadDatasetsResponse> response =
+        UseCaseResponse<SearchDownloadResponse> response =
             await sut.HandleRequestAsync(request, TestContext.Current.CancellationToken);
 
         // verify
         logger.VerifyNoErrors();
 
         // assert
-        Assert.Null(response.Model.DownloadedDataset);
         Assert.True(response.SuccessfulRequest);
+        Assert.Null(response.Model.DownloadedFile);
     }
 }

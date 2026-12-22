@@ -32,7 +32,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Folder Include="Download\Datasets\Infrastructure\" />
+    <Reference Include="DfE.Core.Libraries.QueryEngine">
+      <HintPath>..\..\src\DfE.EducationProviderRegistry.Core.Query\TestAssemblies\DfE.Core.Libraries.QueryEngine.dll</HintPath>
+    </Reference>
   </ItemGroup>
 
 </Project>

@@ -1,5 +1,10 @@
 ﻿using System.Collections.ObjectModel;
+using System.Linq.Expressions;
 using DfE.Core.Libraries.CrossCutting.Mapper;
+using DfE.Core.Libraries.DesignPatterns.Specification;
+using DfE.Core.Libraries.QueryEngine;
+using DfE.Core.Libraries.QueryEngine.Predicate.Orchestration;
+using DfE.Core.Libraries.QueryEngine.Predicate.Orchestration.Search;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Infrastructure;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Filter;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Search;
@@ -8,7 +13,6 @@ using DfE.EducationProviderRegistry.Core.Query.Search.Application.UseCases.Reque
 using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure;
 using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.Filtering;
 using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.Filtering.Facets;
-using DfE.EducationProviderRegistry.Core.Query.Search.Infrastructure.QueryProcessing;
 using DfE.EducationProviderRegistry.Core.Query.UnitTests.Search.Infrastructure.TestDoubles;
 using DfE.EducationProviderRegistry.Data.DatabaseModels.Context;
 using DfE.EducationProviderRegistry.Data.DatabaseModels.Models;
@@ -17,16 +21,19 @@ using Moq;
 
 namespace DfE.EducationProviderRegistry.Core.Query.UnitTests.Search.Infrastructure;
 
-public class SearchServiceAdapterTests
+public sealed class SearchServiceAdapterTests : IAsyncDisposable
 {
+    private readonly EducationProviderRegistryDbContext _db;
+    private readonly Mock<IQueryEngine<IQueryable>> _queryEngineMock;
+    private readonly Mock<ISpecificationOrchestrator<SearchAggregate, IEnumerable<SearchTerm>>> _searchTermOrchestratorMock;
     private readonly Mock<ISearchFilterExpressionsBuilder<SearchAggregate>> _filterBuilderMock;
-    private readonly Mock<IMapper<(IReadOnlyList<SearchReadModel>, IReadOnlyList<AggregatedFacetResult>, int),
+    private readonly Mock<IFacetAggregator> _facetAggregatorMock;
+    private readonly Mock<IMapper<
+        (IReadOnlyList<SearchReadModel> Items, IReadOnlyList<AggregatedFacetResult> Facets, int TotalCount),
         SearchResults<SearchAggregateResults, SearchFacets>>> _resultsMapperMock;
     private readonly Mock<IMapper<ReadOnlyCollection<FilterRequest>, ReadOnlyCollection<SearchFilterRequest>>> _filterMapperMock;
-
-    private readonly Mock<IMapper<IReadOnlyCollection<SearchTermRequest>, IReadOnlyCollection<SearchTerm>>> _termMapper;
+    private readonly Mock<IMapper<IReadOnlyCollection<SearchTermRequest>, IReadOnlyCollection<SearchTerm>>> _termMapperMock;
     private readonly SearchServiceAdapter _sut;
-    private readonly EducationProviderRegistryDbContext _db;
 
     public SearchServiceAdapterTests()
     {
@@ -37,24 +44,45 @@ public class SearchServiceAdapterTests
 
         _db = new EducationProviderRegistryDbContext(options);
 
-        Mock<ISearchQueryProcessor<SearchAggregate>> searchProcessorMock = SearchQueryProcessorTestDouble.Mock();
-        Mock<IFacetAggregator> facetAggregatorMock = FacetAggregatorTestDouble.Mock();
-
+        _queryEngineMock = new Mock<IQueryEngine<IQueryable>>();
+        _searchTermOrchestratorMock = new Mock<ISpecificationOrchestrator<SearchAggregate, IEnumerable<SearchTerm>>>();
         _filterBuilderMock = SearchFilterExpressionsBuilderTestDouble.Mock();
+        _facetAggregatorMock = FacetAggregatorTestDouble.Mock();
         _resultsMapperMock = ResultsMapperTestDouble.Mock();
         _filterMapperMock = FilterMapperTestDouble.Mock();
+        _termMapperMock = new Mock<IMapper<IReadOnlyCollection<SearchTermRequest>, IReadOnlyCollection<SearchTerm>>>();
 
-        _termMapper = new();
+        // Default wiring so tests that don't override projection still execute the EF pipeline.
+        _queryEngineMock
+            .Setup(engine => engine.BuildQuery(
+                It.IsAny<ISpecification<SearchAggregate>>(),
+                It.IsAny<Expression<Func<SearchAggregate, SearchReadModel>>>()))
+            .Returns((ISpecification<SearchAggregate> spec, Expression<Func<SearchAggregate, SearchReadModel>> projection) =>
+                _db.SearchAggregate
+                    .AsNoTracking()
+                    .Where(spec.ToExpression())
+                    .Select(projection));
+
+        _searchTermOrchestratorMock
+            .Setup(orchestrator => orchestrator.Orchestrate(It.IsAny<IEnumerable<SearchTerm>>()))
+            .Returns(new AllSpecification<SearchAggregate>());
+
+        _termMapperMock
+            .Setup(mapper => mapper.Map(It.IsAny<IReadOnlyCollection<SearchTermRequest>>()))
+            .Returns(Array.Empty<SearchTerm>());
 
         _sut = new SearchServiceAdapter(
             _db,
-            searchProcessorMock.Object,
+            _queryEngineMock.Object,
+            _searchTermOrchestratorMock.Object,
             _filterBuilderMock.Object,
-            facetAggregatorMock.Object,
+            _facetAggregatorMock.Object,
             _resultsMapperMock.Object,
             _filterMapperMock.Object,
-            _termMapper.Object);
+            _termMapperMock.Object);
     }
+
+    public ValueTask DisposeAsync() => _db.DisposeAsync();
 
     [Fact]
     public async Task SearchAsync_Throws_WhenRequestIsNull()
@@ -64,52 +92,43 @@ public class SearchServiceAdapterTests
     }
 
     [Fact]
-    public async Task SearchAsync_MapsFilterRequests()
+    public async Task SearchAsync_MapsSearchTermsAndFilterRequests()
     {
         // arrange
-        SearchServiceAdapterRequest request = new(
-            searchTerms: new List<SearchTermRequest>
-            {
-                new("key", "value")
-            },
-            searchFields: ["abc"],
-            sortOrdering: new SortOrder("Name", "asc", new List<string> { "Name" }));
-
-        ReadOnlyCollection<SearchFilterRequest> mapped = new(
-            [new("key", ["value"])]);
+        SearchServiceAdapterRequest request = CreateRequest();
 
         // act
         await _sut.SearchAsync(request, CancellationToken.None);
 
         // verify
+        _termMapperMock.Verify(mapper =>
+            mapper.Map(request.SearchTerms), Times.Once);
+
+        _searchTermOrchestratorMock.Verify(orchestrator =>
+            orchestrator.Orchestrate(It.IsAny<IEnumerable<SearchTerm>>()), Times.Once);
+
         _filterMapperMock.Verify(mapper =>
-            mapper.Map(It.IsAny<ReadOnlyCollection<FilterRequest>>()), Times.Once);
+            mapper.Map(It.Is<ReadOnlyCollection<FilterRequest>>(col => col.Count == request.SearchFilterRequests.Count)),
+            Times.Once);
     }
 
     [Fact]
     public async Task SearchAsync_AppliesFilterPredicate()
     {
         // arrange
-        SearchServiceAdapterRequest request = new(
-            searchTerms: new List<SearchTermRequest>
-            {
-                new("key", "value")
-            },
-            searchFields: ["abc"],
-            sortOrdering: new SortOrder("Name", "asc", new List<string> { "Name" }));
-
-        ReadOnlyCollection<SearchFilterRequest> mapped = new([]);
+        SearchServiceAdapterRequest request = CreateRequest();
 
         // act
         await _sut.SearchAsync(request, CancellationToken.None);
 
         // verify
-        _filterBuilderMock.Verify(searchFilterExpressionBuilder =>
-            searchFilterExpressionBuilder.BuildSearchFilterExpression(mapped), Times.Once);
+        _filterBuilderMock.Verify(builder =>
+            builder.BuildSearchFilterExpression(It.IsAny<ReadOnlyCollection<SearchFilterRequest>>()),
+            Times.Once);
     }
 
     [Fact]
-    public async Task SearchAsync_ProjectsEstablishmentsCorrectly()
+    public async Task SearchAsync_ProjectsEstablishmentsAndCalculatesFacets()
     {
         // arrange
         _db.SearchAggregate.Add(new SearchAggregate
@@ -119,31 +138,59 @@ public class SearchServiceAdapterTests
             ProviderName = "School A",
             ProviderAddress = "Addr, Town, County, PC",
             ProviderTypeName = "Type",
+            ProviderCategory = "SearchAggregate",
+            StatusCode = 1,
+            GroupStatus = null,
+            AcademyCounts = 0
         });
-
         await _db.SaveChangesAsync(TestContext.Current.CancellationToken);
 
-        SearchServiceAdapterRequest request = new(
-            searchTerms: new List<SearchTermRequest>
-            {
-                new("key", "value")
-            },
-            searchFields: ["abc"],
-            sortOrdering: new SortOrder("Name", "asc", new List<string> { "Name" }));
+        SearchServiceAdapterRequest request = CreateRequest(facets: ["Type", "type"]);
 
         // act
-        SearchResults<SearchAggregateResults, SearchFacets> result = await _sut.SearchAsync(request, CancellationToken.None);
+        SearchResults<SearchAggregateResults, SearchFacets> result =
+            await _sut.SearchAsync(request, CancellationToken.None);
 
         // verify
-        _resultsMapperMock.Verify(mapper =>
-            mapper.Map(It.Is<(IReadOnlyList<SearchReadModel> items,
-                IReadOnlyList<AggregatedFacetResult> facets, int totalResults)>(projection =>
-                    projection.items.Count == 1 &&
-                    projection.items[0].Id == "100" &&
-                    projection.items[0].Name == "School A" &&
-                    projection.items[0].Address == "Addr, Town, County, PC" &&
-                    projection.items[0].TypeName == "Type"
-                )), Times.Once);
+        Assert.NotNull(result);
 
+        _facetAggregatorMock.Verify(aggregator =>
+            aggregator.CalculateFacetsAsync(
+                It.IsAny<IQueryable<SearchAggregate>>(),
+                It.Is<IReadOnlyList<FacetFilterContext>>(contexts => contexts.Count == 1 && contexts[0].Facet == "Type"),
+                It.IsAny<CancellationToken>()),
+            Times.Once);
+
+        _resultsMapperMock.Verify(mapper =>
+            mapper.Map(It.Is<(IReadOnlyList<SearchReadModel> Items, IReadOnlyList<AggregatedFacetResult> Facets, int TotalCount)>(
+                projection =>
+                    projection.TotalCount == 1 &&
+                    projection.Items.Count == 1 &&
+                    projection.Items[0].Id == "100" &&
+                    projection.Items[0].Name == "School A" &&
+                    projection.Items[0].Address == "Addr, Town, County, PC" &&
+                    projection.Items[0].TypeName == "Type" &&
+                    projection.Items[0].ProviderCategory == "SearchAggregate")),
+            Times.Once);
+    }
+
+    private static SearchServiceAdapterRequest CreateRequest(
+        IList<string>? facets = null,
+        IList<FilterRequest>? searchFilterRequests = null,
+        int offset = 0,
+        int pageSize = 25) =>
+        new(
+            searchTerms: [new("key", "value")],
+            searchFields: ["Name"],
+            sortOrdering: new SortOrder("Name", "asc", ["Name"]),
+            facets: facets,
+            searchFilterRequests: searchFilterRequests,
+            offset: offset,
+            pageSize: pageSize);
+
+    private sealed class AllSpecification<T> : ISpecification<T>
+    {
+        public Expression<Func<T, bool>> ToExpression() => _ => true;
+        public bool IsSatisfiedBy(T candidate) => true;
     }
 }

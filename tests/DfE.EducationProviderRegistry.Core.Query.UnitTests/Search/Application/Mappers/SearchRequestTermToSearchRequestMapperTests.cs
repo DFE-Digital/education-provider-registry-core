@@ -1,5 +1,5 @@
-﻿using DfE.EducationProviderRegistry.Core.Query.Search.Application.Mappers;
-using DfE.EducationProviderRegistry.Core.Query.Search.Application.Models.Search;
+﻿using DfE.Core.Libraries.QueryEngine.Predicate.Orchestration.Search;
+using DfE.EducationProviderRegistry.Core.Query.Search.Application.Mappers;
 using DfE.EducationProviderRegistry.Core.Query.Search.Application.UseCases.Request;
 
 namespace DfE.EducationProviderRegistry.Core.Query.UnitTests.Search.Application.Mappers;
