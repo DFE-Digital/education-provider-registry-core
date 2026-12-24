@@ -3,6 +3,10 @@ using Microsoft.Extensions.Options;
 
 namespace DfE.EducationProviderRegistry.Core.Query.Download.Datasets.Infrastructure.Batching;
 
+/// <summary>
+/// Routes requested dataset profile keys to batch exporters using the first exporter
+/// whose <see cref="IDatasetBatchExporter.CanHandle"/> predicate matches in DI registration order.
+/// </summary>
 public sealed class DownloadDatasetBatchOrchestrator : IDownloadDatasetBatchOrchestrator
 {
     private readonly IOptionsSnapshot<Dictionary<string, ConfiguredSpecificationProfile>> _profilesOptions;
@@ -40,6 +44,7 @@ public sealed class DownloadDatasetBatchOrchestrator : IDownloadDatasetBatchOrch
                     $"Configured specification profile '{fileNameKey}' was not found in 'FileDownloadProfiles'.");
             }
 
+            // Exporters are evaluated in DI registration order; the first match wins.
             IDatasetBatchExporter? exporter =
                 _exporters.FirstOrDefault(e =>
                     e.CanHandle(profile)) ??
