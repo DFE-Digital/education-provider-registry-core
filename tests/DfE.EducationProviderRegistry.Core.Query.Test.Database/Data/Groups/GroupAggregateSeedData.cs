@@ -6,4 +6,5 @@ public sealed class GroupAggregateSeedData
 {
     public required GroupAggregate Group { get; init; }
     public IReadOnlyCollection<GroupGovernorAggregate> Governors { get; init; } = [];
+    public IReadOnlyCollection<GroupEstablishmentAggregate> Establishments { get; init; } = [];
 }
