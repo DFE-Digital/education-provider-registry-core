@@ -1,11 +1,10 @@
 ﻿using DfE.Core.Libraries.CrossCutting.Mapper;
 using DfE.EducationProviderRegistry.Core.Query.Groups.Application.Model;
-using DfE.EducationProviderRegistry.Core.Query.Groups.Persistence.Mappers;
 using DfE.EducationProviderRegistry.Core.Query.Shared;
 using DfE.EducationProviderRegistry.Data.DatabaseModels.Models;
 using GroupType = DfE.EducationProviderRegistry.Core.Query.Groups.Application.Model.GroupType;
 
-namespace DfE.EducationProviderRegistry.Core.Query.Groups.Persistence;
+namespace DfE.EducationProviderRegistry.Core.Query.Groups.Persistence.Mappers;
 
 internal sealed class GroupMappingContextToGroupMapper : IMapper<GroupMappingContext, Group>
 {
