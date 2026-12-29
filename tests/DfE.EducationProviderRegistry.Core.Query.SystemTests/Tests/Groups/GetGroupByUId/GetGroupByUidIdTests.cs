@@ -110,10 +110,17 @@ public sealed class GetGroupByUidIdTests : UseCaseIntegrationTestBase
             EstablishmentName = "Test Establishment 2"
         };
 
+        GroupEstablishmentAggregate nonMatchingEstablishment = new()
+        {
+            GroupUid = group.GroupUid + 1, // does not match
+            EstablishmentUrn = "999999",
+            EstablishmentName = "Test Establishment 2"
+        };
+
         GroupAggregateSeedData seed = new()
         {
             Group = group,
-            Establishments = [establishment1, establishment2],
+            Establishments = [establishment1, establishment2, nonMatchingEstablishment],
         };
 
         await DatabaseFixture.SeedAsync<IEnumerable<GroupAggregateSeedData>, GroupAggregates>([seed], TestContext.Current.CancellationToken);
@@ -130,6 +137,7 @@ public sealed class GetGroupByUidIdTests : UseCaseIntegrationTestBase
         // Assert
         Assert.NotNull(result);
         Assert.NotNull(result.Model.Group);
+        Assert.Empty(result.Model.Group.Governors);
 
         Assert.Collection(
             result.Model.Group.Establishments,
@@ -161,30 +169,43 @@ public sealed class GetGroupByUidIdTests : UseCaseIntegrationTestBase
             Governors =
             [
                 new GroupGovernorAggregateBuilder()
-                .WithGroupUid(groupUid)
-                .WithGovernorId("GOV001")
-                .WithFirstName("Test")
-                .WithLastName("Governor 1")
-                .WithTitle("Mr")
-                .WithRole("Trustee")
-                .WithRoleOrder(1)
-                .WithAppointingBody("Academy members")
-                .WithAppointmentStartDate(new DateOnly(2024, 1, 1))
-                .WithAppointmentEndDate(new DateOnly(2028, 1, 1))
-                .Build(),
+                    .WithGroupUid(groupUid)
+                    .WithGovernorId("GOV001")
+                    .WithFirstName("Test")
+                    .WithLastName("Governor 1")
+                    .WithTitle("Mr")
+                    .WithRole("Trustee")
+                    .WithRoleOrder(1)
+                    .WithAppointingBody("Academy members")
+                    .WithAppointmentStartDate(new DateOnly(2024, 1, 1))
+                    .WithAppointmentEndDate(new DateOnly(2028, 1, 1))
+                    .Build(),
 
-            new GroupGovernorAggregateBuilder()
-                .WithGroupUid(groupUid)
-                .WithGovernorId("GOV002")
-                .WithFirstName("Test")
-                .WithLastName("Governor 2")
-                .WithTitle("Mrs")
-                .WithRole("Member")
-                .WithRoleOrder(2)
-                .WithAppointingBody("GB/board")
-                .WithAppointmentStartDate(new DateOnly(2025, 2, 1))
-                .WithAppointmentEndDate(new DateOnly(2029, 2, 1))
-                .Build()
+                new GroupGovernorAggregateBuilder()
+                    .WithGroupUid(groupUid)
+                    .WithGovernorId("GOV002")
+                    .WithFirstName("Test")
+                    .WithLastName("Governor 2")
+                    .WithTitle("Mrs")
+                    .WithRole("Member")
+                    .WithRoleOrder(2)
+                    .WithAppointingBody("GB/board")
+                    .WithAppointmentStartDate(new DateOnly(2025, 2, 1))
+                    .WithAppointmentEndDate(new DateOnly(2029, 2, 1))
+                    .Build(),
+
+                new GroupGovernorAggregateBuilder()
+                    .WithGroupUid(groupUid + 1) // does not match
+                    .WithGovernorId("GOV002")
+                    .WithFirstName("Test")
+                    .WithLastName("Governor 2")
+                    .WithTitle("Mrs")
+                    .WithRole("Member")
+                    .WithRoleOrder(2)
+                    .WithAppointingBody("GB/board")
+                    .WithAppointmentStartDate(new DateOnly(2025, 2, 1))
+                    .WithAppointmentEndDate(new DateOnly(2029, 2, 1))
+                    .Build(),
             ]
         };
 
@@ -203,6 +224,7 @@ public sealed class GetGroupByUidIdTests : UseCaseIntegrationTestBase
         // Assert
         Assert.NotNull(result);
         Assert.NotNull(result.Model.Group);
+        Assert.Empty(result.Model.Group.Establishments);
 
         Assert.Collection(
             result.Model.Group.Governors,
