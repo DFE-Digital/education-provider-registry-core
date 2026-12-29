@@ -9,9 +9,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace DfE.EducationProviderRegistry.Core.Query.SystemTests.Tests.Establishments.GetEstablishments;
 
-public sealed class GetEstablishmentsUseCaseTests : UseCaseIntegrationTestBase
+public sealed class GetEstablishmentsTests : UseCaseIntegrationTestBase
 {
-    public GetEstablishmentsUseCaseTests(IServiceProvider testServicesProvider)
+    public GetEstablishmentsTests(IServiceProvider testServicesProvider)
         : base(testServicesProvider)
     {
     }
