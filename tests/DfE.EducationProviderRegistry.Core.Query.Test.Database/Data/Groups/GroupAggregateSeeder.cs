@@ -28,16 +28,36 @@ internal sealed class GroupAggregateSeeder :
         List<GroupGovernorAggregate> governors =
             [.. seed.SelectMany(x => x.Governors)];
 
+        List<GroupEstablishmentAggregate> establishments =
+            [.. seed.SelectMany(x => x.Establishments)];
+
         await dbContext.BulkInsertAsync(
             groups,
-            bulkConfig: new BulkConfig { SetOutputIdentity = true },
+            bulkConfig: new()
+            {
+                SetOutputIdentity = true
+            },
             cancellationToken: ct);
 
         if (governors.Count > 0)
         {
             await dbContext.BulkInsertAsync(
                 governors,
-                bulkConfig: new BulkConfig { SetOutputIdentity = true },
+                bulkConfig: new()
+                {
+                    SetOutputIdentity = true
+                },
+                cancellationToken: ct);
+        }
+
+        if (establishments.Count > 0)
+        {
+            await dbContext.BulkInsertAsync(
+                establishments,
+                bulkConfig: new()
+                {
+                    SetOutputIdentity = true
+                },
                 cancellationToken: ct);
         }
 
