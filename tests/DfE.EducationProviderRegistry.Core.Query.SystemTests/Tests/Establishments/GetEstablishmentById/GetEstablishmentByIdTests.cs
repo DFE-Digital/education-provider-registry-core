@@ -7,7 +7,7 @@ using DfE.EducationProviderRegistry.Core.Query.Test.Database.Data.Establishments
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace DfE.EducationProviderRegistry.Core.Query.SystemTests.Tests.Establishments.GetEstablishmentByUrn;
+namespace DfE.EducationProviderRegistry.Core.Query.SystemTests.Tests.Establishments.GetEstablishmentById;
 
 public sealed class GetEstablishmentByUrnTests : UseCaseIntegrationTestBase
 {
