@@ -5,8 +5,10 @@ using Microsoft.Extensions.Logging;
 
 namespace DfE.EducationProviderRegistry.Core.Query.Download.Shared.Infrastructure.DownloadService.BackgroundWorker;
 
-public class QueuedHostedService : BackgroundService
+public sealed class QueuedHostedService : BackgroundService
 {
+    private static readonly TimeSpan _dequeueRetryDelay = TimeSpan.FromSeconds(5);
+
     private readonly IBackgroundTaskQueue _taskQueue;
     private readonly IServiceProvider _serviceProvider;
     private readonly ILogger<QueuedHostedService> _logger;
@@ -16,6 +18,10 @@ public class QueuedHostedService : BackgroundService
         IServiceProvider serviceProvider,
         ILogger<QueuedHostedService> logger)
     {
+        ArgumentNullException.ThrowIfNull(taskQueue);
+        ArgumentNullException.ThrowIfNull(serviceProvider);
+        ArgumentNullException.ThrowIfNull(logger);
+
         _taskQueue = taskQueue;
         _serviceProvider = serviceProvider;
         _logger = logger;
@@ -27,17 +33,27 @@ public class QueuedHostedService : BackgroundService
 
         while (!stoppingToken.IsCancellationRequested)
         {
+            Func<IServiceProvider, CancellationToken, ValueTask> workItem;
+
             try
             {
-                Func<IServiceProvider, CancellationToken, ValueTask> workItem =
-                    await _taskQueue.DequeueAsync(stoppingToken);
-
-                using IServiceScope scope = _serviceProvider.CreateScope();
-                await workItem(scope.ServiceProvider, stoppingToken);
+                workItem = await _taskQueue.DequeueAsync(stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
                 break;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error occurred dequeuing task work item.");
+                await DelayBeforeRetryAsync(stoppingToken);
+                continue;
+            }
+
+            try
+            {
+                await using AsyncServiceScope scope = _serviceProvider.CreateAsyncScope();
+                await workItem(scope.ServiceProvider, CancellationToken.None);
             }
             catch (Exception ex)
             {
@@ -46,5 +62,17 @@ public class QueuedHostedService : BackgroundService
         }
 
         _logger.LogInformation("Queued Hosted Service is stopping.");
+    }
+
+    private static async Task DelayBeforeRetryAsync(CancellationToken stoppingToken)
+    {
+        try
+        {
+            await Task.Delay(_dequeueRetryDelay, stoppingToken);
+        }
+        catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
+        {
+            // Shutting down.
+        }
     }
 }

@@ -14,34 +14,58 @@ public sealed class TempFileCleanupHandler : ITempFileCleanupHandler
 
     public void TryDeleteFile(string? filePath)
     {
-        if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+        if (string.IsNullOrWhiteSpace(filePath))
         {
             return;
         }
 
         try
         {
+            if (!File.Exists(filePath))
+            {
+                return;
+            }
+
             File.Delete(filePath);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _logger
-                .LogWarning(
-                    ex,
-                    "Failed to delete file '{FilePath}' during cleanup.",
-                    filePath);
+            _logger.LogWarning(
+                ex,
+                "Failed to delete file '{FilePath}' during cleanup.",
+                filePath);
         }
     }
 
     public void TryDeleteTempDirectory(string? directoryPath)
     {
-        if (string.IsNullOrWhiteSpace(directoryPath) || !Directory.Exists(directoryPath))
+        if (string.IsNullOrWhiteSpace(directoryPath))
         {
             return;
         }
 
         string tempRoot = Path.GetFullPath(Path.GetTempPath());
-        string fullDirectoryPath = Path.GetFullPath(directoryPath);
+        string fullDirectoryPath;
+
+        try
+        {
+            fullDirectoryPath = Path.GetFullPath(directoryPath);
+        }
+        catch (Exception ex) when
+            (ex is ArgumentException or NotSupportedException or PathTooLongException)
+        {
+            _logger.LogWarning(
+                ex,
+                "Skipped deleting invalid temporary directory path '{DirectoryPath}'.",
+                directoryPath);
+            return;
+        }
+
+        if (!Directory.Exists(fullDirectoryPath))
+        {
+            return;
+        }
+
         string relativePath = Path.GetRelativePath(tempRoot, fullDirectoryPath);
 
         if (string.IsNullOrEmpty(relativePath) ||
@@ -49,11 +73,10 @@ public sealed class TempFileCleanupHandler : ITempFileCleanupHandler
             Path.IsPathRooted(relativePath) ||
             relativePath.StartsWith("..", StringComparison.Ordinal))
         {
-            _logger
-                .LogWarning(
-                    "Skipped deleting directory '{DirectoryPath}' because it is outside temp root '{TempRoot}'.",
-                    fullDirectoryPath,
-                    tempRoot);
+            _logger.LogWarning(
+                "Skipped deleting directory '{DirectoryPath}' because it is outside temp root '{TempRoot}'.",
+                fullDirectoryPath,
+                tempRoot);
 
             return;
         }
@@ -64,11 +87,10 @@ public sealed class TempFileCleanupHandler : ITempFileCleanupHandler
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            _logger
-                .LogWarning(
-                    ex,
-                    "Failed to delete temporary directory '{DirectoryPath}' during cleanup.",
-                    fullDirectoryPath);
+            _logger.LogWarning(
+                ex,
+                "Failed to delete temporary directory '{DirectoryPath}' during cleanup.",
+                fullDirectoryPath);
         }
     }
 }
