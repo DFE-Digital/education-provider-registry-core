@@ -89,7 +89,7 @@ jobs:
 
     - name: SonarCloud scan
       if: github.actor != 'dependabot[bot]'
-      uses: DFE-Digital/github-actions/sonarscan-dotnet@627d6b123893ac291a37cf4e7cb4c897217d0af1
+      uses: DFE-Digital/github-actions/sonarscan-dotnet@ef180447faa378dfcbee2bed750860c9ec8990e1
       with:
           sonarcloud-project-key: DFE-Digital_education-provider-registry-core
           sonarcloud-token: ${{ secrets.SONAR_TOKEN }}
