@@ -25,46 +25,74 @@ public sealed class BatchZipArchiveBuilder : IBatchZipArchiveBuilder
         ArgumentNullException.ThrowIfNull(entries);
         ArgumentOutOfRangeException.ThrowIfLessThanOrEqual(bufferSize, 0);
 
-        string? zipDir = Path.GetDirectoryName(zipOutputPath);
+        string fullOutputPath = Path.GetFullPath(zipOutputPath);
+        string? zipDir = Path.GetDirectoryName(fullOutputPath);
         if (!string.IsNullOrWhiteSpace(zipDir))
         {
             Directory.CreateDirectory(zipDir);
         }
 
-        if (File.Exists(zipOutputPath))
-        {
-            _fileCleanupHandler.TryDeleteFile(zipOutputPath);
-        }
+        string tempOutputPath = $"{fullOutputPath}.{Guid.NewGuid():N}.tmp";
+        bool completed = false;
 
-        await using FileStream zipStream =
-            new(
-                zipOutputPath,
-                FileMode.Create,
+        try
+        {
+            await using (FileStream zipStream = new(
+                tempOutputPath,
+                FileMode.CreateNew,
                 FileAccess.Write,
                 FileShare.None,
                 bufferSize: bufferSize,
-                useAsync: true);
+                useAsync: true))
+            {
+                await using ZipArchive archive = new(
+                    zipStream,
+                    ZipArchiveMode.Create,
+                    leaveOpen: true);
 
-        using ZipArchive archive = new(zipStream, ZipArchiveMode.Create, leaveOpen: false);
+                foreach ((string entryName, string sourceFilePath) in entries)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    ArgumentException.ThrowIfNullOrWhiteSpace(entryName);
+                    ArgumentException.ThrowIfNullOrWhiteSpace(sourceFilePath);
 
-        foreach ((string entryName, string sourceFilePath) in entries)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-            ArgumentException.ThrowIfNullOrWhiteSpace(entryName);
-            ArgumentException.ThrowIfNullOrWhiteSpace(sourceFilePath);
+                    string normalizedEntryName = NormalizeEntryName(entryName);
+                    ZipArchiveEntry entry = archive.CreateEntry(normalizedEntryName, CompressionLevel.Optimal);
 
-            ZipArchiveEntry entry = archive.CreateEntry(entryName, CompressionLevel.Optimal);
+                    await using Stream entryStream = await entry.OpenAsync(cancellationToken);
+                    await using FileStream sourceStream = new(
+                        sourceFilePath,
+                        FileMode.Open,
+                        FileAccess.Read,
+                        FileShare.Read,
+                        bufferSize: bufferSize,
+                        useAsync: true);
 
-            await using Stream entryStream = await entry.OpenAsync(cancellationToken);
-            await using FileStream sourceStream = new(
-                sourceFilePath,
-                FileMode.Open,
-                FileAccess.Read,
-                FileShare.Read,
-                bufferSize: bufferSize,
-                useAsync: true);
+                    await sourceStream.CopyToAsync(entryStream, bufferSize, cancellationToken);
+                }
+            }
 
-            await sourceStream.CopyToAsync(entryStream, cancellationToken);
+            File.Move(tempOutputPath, fullOutputPath, overwrite: true);
+            completed = true;
         }
+        finally
+        {
+            if (!completed)
+            {
+                _fileCleanupHandler.TryDeleteFile(tempOutputPath);
+            }
+        }
+    }
+
+    private static string NormalizeEntryName(string entryName)
+    {
+        string normalized = entryName.Replace('\\', '/').Trim();
+        if (normalized.StartsWith('/') ||
+            normalized.Split('/', StringSplitOptions.RemoveEmptyEntries).Contains(".."))
+        {
+            throw new ArgumentException($"Invalid ZIP entry name '{entryName}'.", nameof(entryName));
+        }
+
+        return normalized;
     }
 }
